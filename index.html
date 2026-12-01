@@ -37,6 +37,11 @@
           if (p === '/admin' || p.indexOf('/admin/') === 0 || p === '/dsl' || p.indexOf('/dsl/') === 0) return true;
           try { return localStorage.getItem('c8_internal') === '1'; } catch (e) { return false; }
         };
+        // Google, Clarity, Hotjar and Cloudflare Web Analytics only run on the live site.
+        window.c8IsLiveHost = function () {
+          var h = window.location.hostname;
+          return h === 'collaborate8.com' || h === 'www.collaborate8.com';
+        };
       })();
     </script>
     <link rel="icon" href="/favicon.png" type="image/png" />
@@ -52,6 +57,7 @@
     <!-- Hotjar Tracking Code for Collabor8 Domain (loads only after analytics consent) -->
     <script>
       window.c8LoadHotjar = function () {
+        if (!window.c8IsLiveHost || !window.c8IsLiveHost()) return;
         if (window.c8HotjarLoaded || (window.c8IsInternal && window.c8IsInternal())) return;
         window.c8HotjarLoaded = true;
 
@@ -69,6 +75,7 @@
     <!-- Microsoft Clarity (loads only after analytics consent) -->
     <script type="text/javascript">
       window.c8LoadClarity = function () {
+        if (!window.c8IsLiveHost || !window.c8IsLiveHost()) return;
         if (window.c8ClarityLoaded || (window.c8IsInternal && window.c8IsInternal())) return;
         window.c8ClarityLoaded = true;
         (function(c,l,a,r,i,t,y){
@@ -132,6 +139,22 @@
           window.c8LoadHotjar();
         }
       } catch (e) { /* storage unavailable */ }
+    </script>
+
+    <!-- Cloudflare Web Analytics: cookieless, no consent needed. Live site only; skipped on test hosts and internal devices. -->
+    <script>
+      window.c8LoadCfWebAnalytics = function () {
+        if (!window.c8IsLiveHost || !window.c8IsLiveHost()) return;
+        if (window.c8CfWaLoaded || (window.c8IsInternal && window.c8IsInternal())) return;
+        window.c8CfWaLoaded = true;
+        var s = document.createElement('script');
+        s.type = 'module';
+        s.defer = true;
+        s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+        s.setAttribute('data-cf-beacon', '{"token": "145ca7b31d784137a41777ec76fe69c3"}');
+        document.head.appendChild(s);
+      };
+      window.c8LoadCfWebAnalytics();
     </script>
 
     <title>Collabor8 - Child Maintenance App for UK Parents</title>

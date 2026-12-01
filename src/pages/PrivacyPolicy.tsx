@@ -70,7 +70,7 @@ const PrivacyPolicy = () => {
             Your privacy,<br /><em className="italic text-primary">taken seriously.</em>
           </h1>
           <div className="flex flex-wrap items-center gap-6 text-[0.85rem] text-white/50">
-            <span>Last updated: 18 November 2026</span>
+            <span>Last updated: 1 December 2026</span>
             <span className="h-1 w-1 rounded-full bg-background/20" />
             <span>Version 1.3</span>
             <span className="h-1 w-1 rounded-full bg-background/20" />
@@ -267,7 +267,7 @@ const PrivacyPolicy = () => {
                 { bold: "Hotjar", rest: " - website usage analytics. Only loads if you accept analytics cookies" },
                 { bold: "Apple and Google", rest: " - in-app subscriptions and app store notifications" },
                 { bold: "Email provider (to be confirmed)", rest: " - sends our account, reminder and notification emails. We will name it here once confirmed. It will process data in the UK or EU" },
-                { bold: "Cloudflare", rest: " - hosts and delivers our website and protects it from attacks" },
+                { bold: "Cloudflare", rest: " - hosts and delivers our website, protects it from attacks, and provides Cloudflare Web Analytics, which measures page views without cookies" },
                 { bold: "Web push services run by your browser maker (Google, Mozilla or Apple)", rest: " - deliver browser notifications if you turn them on" },
               ].map((t, i) => (
                 <li key={i} className="relative pl-5 text-[0.92rem] leading-relaxed text-[#3D3D38]">
@@ -465,6 +465,7 @@ const PrivacyPolicy = () => {
               </table>
             </div>
             <p className="mt-3 text-[0.95rem] leading-[1.75] text-[#3D3D38]">Microsoft Clarity and Hotjar load only after you click "Accept All", and analytics and advertising cookies are only set then. If you choose "Essential Only", they are not set. Until you accept, the Google tag runs in Google Consent Mode and may send Google limited signals without cookies, such as that a page was viewed.</p>
+            <p className="mt-3 text-[0.95rem] leading-[1.75] text-[#3D3D38]">Cloudflare Web Analytics measures page views, referrers, countries and popular pages on the live website. It does not set cookies and does not use a visitor id, so it does not need a cookie choice. It is separate from Microsoft Clarity, Google Analytics and Hotjar.</p>
             <p className="mt-3 text-[0.95rem] leading-[1.75] text-[#3D3D38]">In the Collabor8 app, we use Firebase Analytics to understand how the app is used, including approximate location. The app does not use your device's advertising ID. Read our <a href="/cookies" className="underline">Cookie Policy</a> for more detail.</p>
           </section>
 

@@ -21,7 +21,7 @@ const CookiePolicy = () => {
         </button>
 
         <h1 className="mb-2 text-3xl font-bold text-foreground">Cookie Policy</h1>
-        <p className="mb-8 text-sm text-muted-foreground">Last updated: 28 October 2026</p>
+        <p className="mb-8 text-sm text-muted-foreground">Last updated: 1 December 2026</p>
 
         <div className="space-y-6 text-sm leading-relaxed text-muted-foreground">
           <section>
@@ -77,6 +77,11 @@ const CookiePolicy = () => {
             </div>
           </section>
 
+
+          <section>
+            <h2 className="mb-2 text-lg font-semibold text-foreground">Cloudflare Web Analytics</h2>
+            <p>We use Cloudflare Web Analytics to count page views, referrers, countries and popular pages on the live website. It does not set cookies and does not use a visitor id, so it does not need a cookie choice. It is separate from Microsoft Clarity, Google Analytics and Hotjar, which still only load after you click "Accept All".</p>
+          </section>
           <section>
             <h2 className="mb-2 text-lg font-semibold text-foreground">Advertising</h2>
             <p>The Google tag (Google Ads, AW-18435476721) helps us measure how well our ads work. Advertising cookies are only set after you click "Accept All".</p>
@@ -89,7 +94,7 @@ const CookiePolicy = () => {
 
           <section>
             <h2 className="mb-2 text-lg font-semibold text-foreground">Google Consent Mode</h2>
-            <p>The Google tag (Google Analytics 4 and Google Ads) loads before you make a choice, in Google Consent Mode, with analytics and advertising storage set to denied. This means no analytics or advertising cookies are set, but Google may receive limited signals without cookies, such as that a page was viewed. Cookies are only set if you click "Accept All". Microsoft Clarity and Hotjar only load after you click "Accept All". If you choose "Essential Only", none of these cookies are set.</p>
+            <p>The Google tag (Google Analytics 4 and Google Ads) loads before you make a choice, in Google Consent Mode, with analytics and advertising storage set to denied. This means no analytics or advertising cookies are set, but Google may receive limited signals without cookies, such as that a page was viewed. Cookies are only set if you click "Accept All". Microsoft Clarity and Hotjar only load after you click "Accept All". If you choose "Essential Only", none of these cookies are set. Cloudflare Web Analytics still loads, because it does not set cookies.</p>
           </section>
 
           <section>

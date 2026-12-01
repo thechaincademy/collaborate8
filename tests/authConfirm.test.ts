@@ -112,7 +112,7 @@ describe("/auth/confirm page wiring", () => {
     const html = read("index.html");
     const strip = html.indexOf("c8_auth_confirm");
     expect(strip).toBeGreaterThan(0);
-    for (const tracker of ["c8LoadHotjar", "c8LoadClarity", "googletagmanager"]) expect(strip).toBeLessThan(html.indexOf(tracker));
+    for (const tracker of ["c8LoadHotjar", "c8LoadClarity", "googletagmanager", "c8LoadCfWebAnalytics", "cloudflareinsights.com"]) expect(strip).toBeLessThan(html.indexOf(tracker));
     expect(html).toContain(`sessionStorage.setItem('${CONFIRM_STORAGE_KEY}'`);
   });
 
