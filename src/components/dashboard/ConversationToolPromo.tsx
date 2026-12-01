@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { InAppPremiumAction } from "@/components/InAppPremium";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -10,7 +11,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { track, trackBeforeRedirect } from "@/lib/analytics";
-import { PREMIUM_FEATURE_LINE, useIsInApp } from "@/hooks/useIsInApp";
+import { useIsInApp } from "@/hooks/useIsInApp";
 import { premiumPromptLabel } from "@/lib/premium";
 
 export const CONVERSATION_TOOL_PRICE = "£59.88";
@@ -555,7 +556,7 @@ export const ConversationToolModal = ({
               )}
             </>
           ) : inApp ? (
-            <p className="text-center text-sm text-muted-foreground">{PREMIUM_FEATURE_LINE}</p>
+            <InAppPremiumAction onOpened={() => onOpenChange(false)} />
           ) : (
             <>
               <Button
@@ -618,7 +619,7 @@ export const ConversationToolSuggestionCard = ({ onOpen }: { onOpen: () => void 
     >
       {premiumPromptLabel({ inApp, hasAccess, loading, monthly: CONVERSATION_TOOL_MONTHLY })}
     </Button>
-    {inApp && !hasAccess && <p className="mt-2 text-xs text-muted-foreground">{PREMIUM_FEATURE_LINE}</p>}
+    {inApp && !hasAccess && <InAppPremiumAction className="mt-2 text-left text-xs" />}
   </div>
   );
 };

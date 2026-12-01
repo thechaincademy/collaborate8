@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { InAppPremiumAction } from "@/components/InAppPremium";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Check, Loader2 } from "lucide-react";
@@ -147,6 +148,7 @@ const Premium = () => {
               {expiredAt && (
                 <p className="text-sm text-muted-foreground">Your Premium ended on {formatDate(expiredAt)}.</p>
               )}
+              {inApp && <InAppPremiumAction />}
               {!inApp && (
               <Button className="w-full" size="lg" onClick={startCheckout} disabled={paying}>
                 {paying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

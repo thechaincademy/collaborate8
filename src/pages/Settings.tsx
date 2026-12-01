@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import CoparentLinkSettings from "@/components/settings/CoparentLinkSettings";
 import { PREMIUM_FEATURE_LINE, useIsInApp } from "@/hooks/useIsInApp";
+import { canOpenNativePremium, openNativePremium } from "@/lib/inApp";
 import { openConversationToolPortal, useConversationToolAccess } from "@/components/dashboard/ConversationToolPromo";
 import { useSafeguarding } from "@/hooks/useSafeguarding";
 import { QuietAndSecurity } from "@/components/safeguarding/QuietAndSecurity";
@@ -152,7 +153,12 @@ const Settings = () => {
         </Section>
 
         <Section title="Account" id="account">
-          {inApp ? (
+          {inApp && canOpenNativePremium() ? (
+            <button onClick={() => openNativePremium()} className="flex w-full items-center justify-between border-b border-border p-4 text-left hover:bg-muted/50">
+              <span className="flex items-center gap-3"><Sparkles className="h-5 w-5 text-muted-foreground" /><span className="text-foreground">Collabor8 Premium</span></span>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </button>
+          ) : inApp ? (
             <div className="flex w-full items-center gap-3 border-b border-border p-4">
               <Sparkles className="h-5 w-5 text-muted-foreground" />
               <span className="min-w-0"><span className="block text-foreground">Collabor8 Premium</span><span className="block text-xs text-muted-foreground">{PREMIUM_FEATURE_LINE}</span></span>

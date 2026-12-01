@@ -30,3 +30,33 @@ export const isInApp = (): boolean => {
   const body = document.body;
   return !!(html?.classList.contains("c8-in-app") || body?.classList.contains("c8-in-app"));
 };
+
+/** Added to the user agent by app builds that sell Premium through Apple / Google in-app purchase (build 36+). */
+export const IN_APP_PURCHASE_UA_MARKER = "C8IAP/1";
+/** JavaScript channel the app listens on, and the message that opens its native Premium screen. */
+export const NATIVE_PREMIUM_CHANNEL = "C8Premium";
+export const OPEN_SUBSCRIPTION_MESSAGE = "open-subscription";
+
+type NativeChannel = { postMessage?: (message: string) => void };
+
+/**
+ * True inside an app build with in-app purchase on that can open its native Premium screen.
+ * Older app builds and the plain website return false and keep the neutral Premium line.
+ */
+export const canOpenNativePremium = (): boolean => {
+  if (typeof window === "undefined" || !isInApp()) return false;
+  if (typeof navigator === "undefined" || !navigator.userAgent.includes(IN_APP_PURCHASE_UA_MARKER)) return false;
+  const channel = (window as unknown as Record<string, NativeChannel | undefined>)[NATIVE_PREMIUM_CHANNEL];
+  return typeof channel?.postMessage === "function";
+};
+
+/** Asks the app to open its native Premium screen. Returns false when it can't. */
+export const openNativePremium = (): boolean => {
+  if (!canOpenNativePremium()) return false;
+  try {
+    (window as unknown as Record<string, NativeChannel>)[NATIVE_PREMIUM_CHANNEL].postMessage!(OPEN_SUBSCRIPTION_MESSAGE);
+    return true;
+  } catch {
+    return false;
+  }
+};
