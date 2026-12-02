@@ -335,6 +335,10 @@ const sendModel = (maxTokens: number) => ({ model: SEND_MODEL, max_completion_to
 // Parallel first calls; the first that passes the checks wins, the rest are aborted.
 // Default 1 on Vertex: a new project's Gemini quota refuses concurrent calls with 429, so 2 doubled the failures.
 // Set CHAT_REWRITE_SEND_PARALLEL=2 once the Vertex quota is raised.
+// How many times a rewrite that fails the fact check is sent back to the model with the failed checks.
+// One retry left about 3 in 10 flagged messages with no suggestion (the same checks failed twice), so the
+// default is up to 3 retries while the 30 s budget allows. The checks themselves are unchanged.
+const SEND_MAX_RETRIES = Math.min(5, Math.max(1, Number(Deno.env.get("CHAT_REWRITE_SEND_RETRIES") ?? "3") || 3));
 const SEND_FIRST_CALLS = Math.min(3, Math.max(1, Number(Deno.env.get("CHAT_REWRITE_SEND_PARALLEL") ?? "1") || 1));
 
 type SendFact = { fact?: unknown; actor?: unknown; action?: unknown; keep?: unknown };
@@ -1377,7 +1381,7 @@ Deno.serve(async (req) => {
         // A "no change" result does not win at once: the other call may still bring a passing rewrite within the budget.
         // If none brings one, "no change" is used, then the first failed rewrite (for the retry).
         let wave = 0;
-        while (!sendCtrl.signal.aborted && deadline - Date.now() >= SEND_RETRY_MIN_LEFT_MS) {
+        waves: while (!sendCtrl.signal.aborted && deadline - Date.now() >= SEND_RETRY_MIN_LEFT_MS) {
           wave += 1;
           const ctrls = Array.from({ length: SEND_FIRST_CALLS }, () => new AbortController());
           const onAbort = () => ctrls.forEach((c) => c.abort());
@@ -1421,28 +1425,31 @@ Deno.serve(async (req) => {
           let rewrite = first.rewrite;
           let result = first.result;
           let attempts = wave;
-          if (result.codes.length) {
+          // Retries: each one sends the model its last rewrite and the checks it failed. Stops at the first rewrite
+          // that passes every check, after SEND_MAX_RETRIES, or when the time budget is nearly used.
+          let convo: { role: string; content: string }[] = [...firstMessages, { role: "assistant", content: raw }];
+          let retries = 0;
+          while (result.codes.length && retries < SEND_MAX_RETRIES) {
             if (deadline - Date.now() < SEND_RETRY_MIN_LEFT_MS) {
               log("fallback", ["no_time_for_retry", ...result.codes], attempts);
               return json(pass);
             }
             attempts += 1;
+            retries += 1;
+            const ask = {
+              role: "user",
+              content: `Your rewrite failed these checks:\n- ${result.notes.join("\n- ")}\nWrite it again from the draft: keep every fact and the exact words named above, keep the draft's language or languages, keep who did what, remove only the blame, and follow all the rules. Return only JSON {"rewrite":"..."}.`,
+            };
+            let rraw = "";
             try {
               const retry = await timed({
                 ...sendModel(300),
                 response_format: RETRY_SCHEMA,
-                messages: [
-                  ...firstMessages,
-                  { role: "assistant", content: raw },
-                  {
-                    role: "user",
-                    content: `Your rewrite failed these checks:\n- ${result.notes.join("\n- ")}\nWrite it again from the draft: keep every fact and the exact words named above, keep the draft's language or languages, keep who did what, remove only the blame, and follow all the rules. Return only JSON {"rewrite":"..."}.`,
-                  },
-                ],
+                messages: [...convo, ask],
               });
               if (!retry.ok) throw new Error("retry_http");
               const rdata = await retry.json();
-              const rraw: string = rdata.choices?.[0]?.message?.content ?? "";
+              rraw = rdata.choices?.[0]?.message?.content ?? "";
               const rparsed = JSON.parse(rraw.replace(/^```(?:json)?|```$/g, "").trim());
               if (typeof rparsed?.rewrite !== "string") throw new Error("retry_parse");
               rewrite = clean(rparsed.rewrite);
@@ -1451,17 +1458,18 @@ Deno.serve(async (req) => {
               const reason = e instanceof Error && e.message.startsWith("retry_") ? e.message : "retry_timeout";
               if (reason === "retry_timeout" || reason === "retry_http") {
                 log("busy_retry", [reason, ...result.codes], attempts);
-                if (sendCtrl.signal.aborted || deadline - Date.now() < SEND_RETRY_MIN_LEFT_MS) break;
-                try { await abortableSleep(retryWaitMs(wave, started), sendCtrl.signal); } catch { break; }
-                continue;
+                if (sendCtrl.signal.aborted || deadline - Date.now() < SEND_RETRY_MIN_LEFT_MS) break waves;
+                try { await abortableSleep(retryWaitMs(wave, started), sendCtrl.signal); } catch { break waves; }
+                continue waves;
               }
               log("fallback", [reason, ...result.codes], attempts);
               return json(pass);
             }
-            if (result.codes.length) {
-              log("fallback", ["retry_failed", ...result.codes], attempts);
-              return json(pass);
-            }
+            convo = [...convo, ask, { role: "assistant", content: rraw }];
+          }
+          if (result.codes.length) {
+            log("fallback", ["retry_failed", ...result.codes], attempts);
+            return json(pass);
           }
           if (!rewrite || rewrite === draft.trim()) {
             log("pass", ["same_as_draft"], attempts);
