@@ -9,6 +9,8 @@ import { reportCopy } from "@/content/safeguarding";
 import { reportConcern } from "@/lib/safeguarding/api";
 import { SafeguardingSurface } from "@/components/safeguarding/SafeguardingSurface";
 import { SafetyNotice } from "@/components/safeguarding/SafetyNotice";
+import { GetHelpPanel } from "@/components/safeguarding/GetHelpPanel";
+import { getHelpCopy } from "@/content/getHelp";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -41,18 +43,24 @@ export function ReportConcernForm({ preview = false }: { preview?: boolean }) {
   };
 
   return (
-    <SafeguardingSurface className="mx-auto min-h-screen max-w-md bg-background px-6 py-10 md:max-w-xl">
+    <SafeguardingSurface quickExit className="mx-auto min-h-screen max-w-md bg-background px-6 py-10 md:max-w-xl">
       <Helmet>
         <title>Raise a concern - Collabor8</title>
         <meta name="robots" content="noindex" />
       </Helmet>
       <h1 className="mb-2 text-3xl font-bold text-foreground">{reportCopy.title}</h1>
       <p className="mb-6 text-foreground">{reportCopy.intro}</p>
+      {!reference && (
+        <div className="mb-6">
+          <GetHelpPanel />
+        </div>
+      )}
       {reference ? (
         <div className="space-y-4">
           <p className="text-sm text-foreground">{reportCopy.sent}</p>
           <p className="text-sm text-foreground">{reportCopy.reference} {reference}.</p>
           <SafetyNotice showReport={false} />
+          <GetHelpPanel lead={getHelpCopy.afterReport} />
         </div>
       ) : (
         <div className="space-y-4">

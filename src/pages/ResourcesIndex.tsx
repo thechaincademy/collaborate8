@@ -19,6 +19,7 @@ const cards = [
   { title: "Is my child maintenance fair?", to: "/resources/is-my-child-maintenance-fair", desc: "How the standard figure is worked out, and what to do if you think it's wrong." },
   { title: "Parental conflict and children", to: "/resources/parental-conflict-and-children", desc: "What research says about frequent, unresolved conflict, and how to keep money talks calm." },
   { title: "Talking to your ex about money", to: "/resources/talking-to-your-ex-about-money", desc: "A step-by-step plan for talking about child maintenance, with example phrases." },
+  { title: "Get help if you feel unsafe", to: "/get-help", desc: "Emergency services on 999, the National Centre for Domestic Violence (NCDV), and how to check legal aid." },
 ];
 
 const crumbLd = {

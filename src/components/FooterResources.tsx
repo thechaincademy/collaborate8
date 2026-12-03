@@ -9,6 +9,7 @@ const links = [
   { label: "Is it fair?", to: "/resources/is-my-child-maintenance-fair" },
   { label: "Parental conflict", to: "/resources/parental-conflict-and-children" },
   { label: "Talking about money", to: "/resources/talking-to-your-ex-about-money" },
+  { label: "Get help if you feel unsafe", to: "/get-help" },
 ];
 
 const FooterResources = ({ onDark = false }: { onDark?: boolean }) => (

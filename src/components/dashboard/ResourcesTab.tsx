@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { BookOpen, Calculator, ChevronRight, MessageCircle } from "lucide-react";
+import { BookOpen, Calculator, ChevronRight, MessageCircle, ShieldAlert } from "lucide-react";
 import DashboardHeader from "./DashboardHeader";
 import resourcesImage from "@/assets/resources-learning-hd.jpg";
 
@@ -25,6 +25,13 @@ const resources = [
     description: "Child maintenance, communication, tax and benefits",
     category: "Guide",
     link: "/resources/child-maintenance-guide-app"
+  },
+  {
+    icon: ShieldAlert,
+    title: "Get help if you feel unsafe",
+    description: "Emergency services on 999, NCDV freephone 0800 970 2070, and legal aid",
+    category: "Support",
+    link: "/get-help"
   },
 ];
 
