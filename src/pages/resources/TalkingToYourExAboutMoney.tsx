@@ -3,8 +3,8 @@ import ResourceArticle, { A, BList, H2, L, P, type FaqItem, type SourceItem } fr
 const faq: FaqItem[] = [
   { q: "What's the best way to bring up child maintenance with my ex?", a: "Pick a calm time when the children aren't around, say what you'd like to talk about, and suggest you both look at the calculator first so you start from the same figure." },
   { q: "Is it better to talk in person or by message?", a: "Whichever helps you both stay calm. gov.uk suggests text, email or phone if meeting in person won't work. Messages can also leave you both with a record of what was said." },
-  { q: "Can someone else join the conversation?", a: "Yes, if you both trust them and they can stay calm and neutral. Let the other parent know in advance. A professional family mediator is another option." },
-  { q: "What if my ex won't talk about money at all?", a: "You could suggest a family mediator. If you can't agree, the Child Maintenance Service can work out an amount and arrange payments." },
+  { q: "Can someone else join the conversation?", a: "Yes, if you both trust them and they can stay calm and neutral. Let the other parent know in advance. A professional family mediator is another option. Mediation is not suitable where there is abuse or a protective order." },
+  { q: "What if my ex won't talk about money at all?", a: "You could suggest a family mediator. Mediation is not suitable where there is abuse or a protective order. If you can't agree, the Child Maintenance Service can work out an amount and arrange payments." },
   { q: "What should we write down after we agree?", a: "The amount, who pays, how often and how, how extra costs are handled, and a review date. gov.uk's free Your child maintenance arrangement form covers all of these." },
 ];
 
@@ -52,7 +52,7 @@ const TalkingToYourExAboutMoney = () => (
     ]} />
 
     <H2>Should anyone else be there?</H2>
-    <P>You could ask a friend or relative to join you, if you both trust them and they can stay calm and neutral. Tell the other parent beforehand so they know what to expect. A professional family mediator is another option.</P>
+    <P>You could ask a friend or relative to join you, if you both trust them and they can stay calm and neutral. Tell the other parent beforehand so they know what to expect. A professional family mediator is another option. Mediation is not suitable where there is abuse or a protective order.</P>
 
     <H2>During the conversation</H2>
     <BList items={[
@@ -82,7 +82,7 @@ const TalkingToYourExAboutMoney = () => (
     <P>If extra costs are a sticking point, see <L to="/resources/what-does-child-maintenance-cover">what child maintenance covers</L>. For why calm conversations matter for children, see <L to="/resources/parental-conflict-and-children">how conflict between parents affects children</L>.</P>
 
     <H2>If talking keeps turning into a row</H2>
-    <P>Some conversations need more support. A family mediator can help you both reach an agreement, and you can search on the <A href="https://www.familymediationcouncil.org.uk/find-local-mediator/">Family Mediation Council</A> website. If you can't agree, or you feel at risk talking to the other parent, gov.uk says you might be able to use the Child Maintenance Service (the government service that can work out an amount and arrange payments), so you don't need to negotiate directly. It can also arrange child maintenance without the other parent knowing your location or personal information.</P>
+    <P>Some conversations need more support. A family mediator can help you both reach an agreement, and you can search on the <A href="https://www.familymediationcouncil.org.uk/find-local-mediator/">Family Mediation Council</A> website. If you can't agree, or you feel at risk talking to the other parent, gov.uk says you might be able to use the Child Maintenance Service (the government service that can work out an amount and arrange payments), so you don't need to negotiate directly. It can also arrange child maintenance without the other parent knowing your location or personal information. Mediation is not suitable where there is abuse or a protective order.</P>
   </ResourceArticle>
 );
 

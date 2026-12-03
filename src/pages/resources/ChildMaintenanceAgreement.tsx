@@ -5,7 +5,7 @@ const faq: FaqItem[] = [
   { q: "Do we need a solicitor to make a child maintenance agreement?", a: "No. You can agree a family-based arrangement yourselves, and no one else has to be involved. Legal advice is usually only needed if you want a court to approve a consent order." },
   { q: "Is there an official child maintenance agreement template?", a: "Yes. gov.uk publishes a free form called Your child maintenance arrangement, which you can view online or download and print." },
   { q: "How often should we review our agreement?", a: "Citizens Advice suggests at least once a year, and gov.uk's form suggests every 6 months could work. Review sooner if jobs, homes or care arrangements change." },
-  { q: "What can we do if a private arrangement stops working?", a: "Talk as soon as possible, or try a family mediator. If you can't agree, either parent can apply to the Child Maintenance Service, which can work out an amount and arrange payments." },
+  { q: "What can we do if a private arrangement stops working?", a: "If you feel safe doing so, talk as soon as possible, or try a family mediator. Mediation is not suitable where there is abuse or a protective order. If you can't agree, either parent can apply to the Child Maintenance Service, which can work out an amount and arrange payments." },
   { q: "Does an agreement have to be only about money?", a: "No. You can agree that one parent pays for things like school uniform, holidays or household bills instead of, or as well as, regular payments." },
 ];
 
@@ -74,7 +74,7 @@ const ChildMaintenanceAgreement = () => (
     <P>Not to make a family-based arrangement. gov.uk says no one else has to be involved. You'd normally only need legal advice if you want a consent order. Citizens Advice says legal aid may be available for this if you've been affected by domestic abuse, or if you reached your agreement through mediation that was paid for by legal aid.</P>
 
     <H2>If the arrangement stops working</H2>
-    <P>Talk to each other as soon as you can. gov.uk's form suggests doing this straight away, and a family mediator can help if you're both willing. If a private arrangement isn't working, or you can't agree, either parent can apply to the Child Maintenance Service, which can work out an amount and arrange payments. If you have a consent order, you can't use the Child Maintenance Service until it's at least a year old.</P>
+    <P>If you feel safe doing so, you can talk to each other. A family mediator can help if you're both willing. Mediation is not suitable where there is abuse or a protective order. If a private arrangement isn't working, or you can't agree, either parent can apply to the Child Maintenance Service, which can work out an amount and arrange payments. If you have a consent order, you can't use the Child Maintenance Service until it's at least a year old.</P>
     <P>For the basics of setting up payments, see our guide on <L to="/resources/child-maintenance-guide#article-3">how to set up payments</L>. If talking about it is the hard part, our page on <L to="/resources/talking-to-your-ex-about-money">talking to your ex about money</L> has practical tips.</P>
   </ResourceArticle>
 );

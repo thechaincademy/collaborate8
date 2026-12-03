@@ -1,4 +1,5 @@
 import FooterResources from "@/components/FooterResources";
+import { GetHelpPanel } from "@/components/safeguarding/GetHelpPanel";
 import FooterContact from "@/components/FooterContact";
 import { Helmet } from "react-helmet-async";
 import { Link, useNavigate } from "react-router-dom";
@@ -93,7 +94,7 @@ const faqSchema = {
       name: "What is the difference between Collabor8 and the Child Maintenance Service?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "The Child Maintenance Service (CMS) is a statutory UK government service that calculates, enforces and in some cases collects child maintenance payments. Collabor8 is a private digital platform that helps parents manage child maintenance privately without involving the CMS. The CMS's own position is that families should attempt to reach a private financial arrangement before using the statutory service. Collabor8 gives them the tools to do that. Unlike the CMS, Collabor8 also provides a shared expense tracker, a dedicated financial chat, and the ability to pay each other back inside the app. The CMS currently carries a 1.1-star Trustpilot rating. Collabor8 is free to use.",
+        text: "The Child Maintenance Service (CMS) is a statutory UK government service that calculates, enforces and in some cases collects child maintenance payments. Collabor8 is a private digital platform that helps parents manage child maintenance privately without involving the CMS. Some parents arrange child maintenance privately, and Collabor8 gives them the tools to do that. If you do not feel safe negotiating directly, or a court order limits contact, the Child Maintenance Service can arrange payments for you. Unlike the CMS, Collabor8 also provides a shared expense tracker, a dedicated financial chat, and the ability to pay each other back inside the app. The CMS currently carries a 1.1-star Trustpilot rating. Collabor8 is free to use.",
       },
     },
     {
@@ -180,7 +181,7 @@ const sections = [
         question: "What is the difference between Collabor8 and the Child Maintenance Service?",
         answer: [
           "The Child Maintenance Service (CMS) is a statutory UK government service that calculates, enforces and in some cases collects child maintenance payments. Collabor8 is a private digital platform that helps parents manage child maintenance privately without involving the CMS.",
-          "The CMS's own position is that families should attempt to reach a private financial arrangement before using the statutory service. Collabor8 gives them the tools to do that. Unlike the CMS, Collabor8 also provides a shared expense tracker, a dedicated financial chat, and the ability to pay each other back inside the app. The CMS currently carries a 1.1-star Trustpilot rating. Collabor8 is free to use.",
+          "Some parents arrange child maintenance privately, and Collabor8 gives them the tools to do that. If you do not feel safe negotiating directly, or a court order limits contact, the Child Maintenance Service can arrange payments for you. Unlike the CMS, Collabor8 also provides a shared expense tracker, a dedicated financial chat, and the ability to pay each other back inside the app. The CMS currently carries a 1.1-star Trustpilot rating. Collabor8 is free to use.",
         ],
       },
       {
@@ -285,6 +286,10 @@ const FAQ = () => {
             ))}
           </div>
         </motion.div>
+
+        <div className="mb-12">
+          <GetHelpPanel />
+        </div>
 
         {sections.map((section, sectionIndex) => (
           <motion.section
