@@ -3,6 +3,7 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { createSupabaseAdmin } from "../_shared/supabase.ts";
 import { sendTemplateEmail } from "../_shared/transactional-email-templates/send-email.ts";
 import { cfg } from "../_shared/config.ts";
+import { neutralNotificationContent } from "../_shared/neutral-notification.ts";
 
 const APP_URL = "https://collaborate8.com";
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -30,7 +31,7 @@ async function sendPush(supabase: ReturnType<typeof createSupabaseAdmin>, n: any
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ title: n.title, body: n.message, url: n.link || "/dashboard", tag: n.id }),
+        JSON.stringify({ ...neutralNotificationContent(), url: n.link || "/dashboard", tag: n.id }),
         { TTL: 60 * 60 * 24 },
       );
       sent++;
@@ -152,7 +153,7 @@ async function sendFcm(supabase: ReturnType<typeof createSupabaseAdmin>, n: any)
           body: JSON.stringify({
             message: {
               token: t.token,
-              notification: { title: n.title, body: n.message },
+              notification: neutralNotificationContent(),
               data: { link: String(n.link || "/dashboard") },
             },
           }),
@@ -224,7 +225,7 @@ Deno.serve(async (req) => {
     if (!email) return json({ pushed, fcmSent, email: "none" });
 
     const result = await sendTemplateEmail("coparent_notification", email, {
-      templateData: { title: n.title, message: n.message, url: `${APP_URL}${n.link || "/dashboard"}` },
+      templateData: { title: neutralNotificationContent().title, message: neutralNotificationContent().body, url: `${APP_URL}${n.link || "/dashboard"}` },
       idempotencyKey: `notification-${n.id}`,
     });
     return json({ pushed, fcmSent, result });
