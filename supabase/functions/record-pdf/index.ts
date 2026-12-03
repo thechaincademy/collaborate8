@@ -1,5 +1,13 @@
 import { corsHeaders } from "../_shared/cors.ts";
 import { createSupabaseAdmin, getUserFromRequest } from "../_shared/supabase.ts";
+import {
+  fetchAllPages,
+  formatLondon,
+  messageLines,
+  wrapText,
+  type RecordMessage,
+  type TonePrivate,
+} from "../_shared/record-format.ts";
 
 const WIN_ANSI: Record<string, number> = {
   "£": 0xa3, "€": 0x80, "é": 0xe9, "è": 0xe8, "ê": 0xea, "ë": 0xeb,
@@ -39,7 +47,8 @@ function buildPdf(pages: string[][]): Uint8Array {
     pageIds.push(pageId);
     const commands = ["BT", "/F1 10 Tf", "48 800 Td", "14 TL"];
     lines.forEach((line, index) => {
-      const text = escapePdf(line).slice(0, 110);
+      // Lines are wrapped by wrapText before they reach the PDF, so nothing is cut off.
+      const text = escapePdf(line);
       commands.push(index === 0 ? `(${text}) Tj` : `T* (${text}) Tj`);
     });
     commands.push("ET");
@@ -100,39 +109,56 @@ Deno.serve(async (req) => {
     if (setting?.value !== "true" || !account?.safeguarding_enabled) return json({ error: "safeguarding_disabled" }, 403);
     const familyIds = [user.id, profile?.coparent_id].filter((id): id is string => !!id);
 
-    const [{ data: messages }, { data: payments }, { data: expenses }] = await Promise.all([
-      admin.from("messages").select("id, created_at, sender_id, body").or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`).order("created_at").limit(2000),
-      admin.from("payments").select("id, created_at, amount, status, payer_id").or(`payer_id.eq.${user.id},payee_id.eq.${user.id}`).order("created_at").limit(2000),
-      admin.from("expense_requests").select("id, created_at, description, amount, status, user_id").in("user_id", familyIds).order("created_at").limit(2000),
+    const [messages, payments, expenses, profiles, toneRows] = await Promise.all([
+      fetchAllPages<RecordMessage>((from, to) =>
+        admin.from("messages").select("id, created_at, sender_id, body, attachment_name").or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`).order("created_at").order("id").range(from, to) as never),
+      fetchAllPages<{ id: string; created_at: string; amount: number; status: string; payer_id: string | null }>((from, to) =>
+        admin.from("payments").select("id, created_at, amount, status, payer_id").or(`payer_id.eq.${user.id},payee_id.eq.${user.id}`).order("created_at").order("id").range(from, to) as never),
+      fetchAllPages<{ id: string; created_at: string; description: string | null; amount: number; status: string }>((from, to) =>
+        admin.from("expense_requests").select("id, created_at, description, amount, status, user_id").in("user_id", familyIds).order("created_at").order("id").range(from, to) as never),
+      admin.from("profiles").select("id, first_name, last_name").in("id", familyIds),
+      // Private calm check data. Only the sender's own originals are printed (see messageLines).
+      fetchAllPages<TonePrivate>((from, to) =>
+        admin.from("message_tone_private").select("message_id, sender_id, original_body, used_suggestion").eq("sender_id", user.id).order("message_id").range(from, to) as never),
     ]);
 
-    const generatedAt = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Europe/London",
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).format(new Date());
+    const nameOf = (id: string | null | undefined) => {
+      const p = (profiles.data ?? []).find((row: { id: string }) => row.id === id);
+      const name = [p?.first_name?.trim(), p?.last_name?.trim()].filter(Boolean).join(" ");
+      return name;
+    };
+    const names = {
+      me: nameOf(user.id) || "You",
+      coparent: profile?.coparent_id ? (nameOf(profile.coparent_id) || "Co-parent") : "Co-parent",
+    };
+    const toneByMessage = new Map<string, TonePrivate>();
+    for (const t of toneRows) toneByMessage.set(t.message_id, t);
+
+    const generatedAt = formatLondon(new Date().toISOString());
     const ref = reference();
-    const lines = [`Collabor8 record`, `Record date: ${generatedAt}`];
-    lines.push("Messages");
-    for (const row of messages ?? []) {
-      const author = row.sender_id === user.id ? "You" : "Co-parent";
-      lines.push(`${row.created_at} | ${author} | ${row.body ?? ""}`);
+    const lines = [
+      "Collabor8 record",
+      `Record for: ${names.me}`,
+      `Co-parent: ${names.coparent}`,
+      `Generated: ${generatedAt}`,
+      "All times are UK time (Europe/London).",
+    ];
+    lines.push("", "Messages");
+    if (messages.length === 0) lines.push("No messages.");
+    for (const row of messages) {
+      lines.push(...messageLines(row, user.id, names, toneByMessage.get(row.id)));
     }
-    lines.push("Payments");
-    for (const row of payments ?? []) {
-      const direction = row.payer_id === user.id ? "sent" : "received";
-      lines.push(`${row.created_at} | ${direction} | ${row.amount} | ${row.status}`);
+    lines.push("", "Payments");
+    for (const row of payments) {
+      const direction = row.payer_id === user.id ? `sent by ${names.me}` : `received by ${names.me}`;
+      lines.push(...wrapText(`${formatLondon(row.created_at)} | ${direction} | ${row.amount} | ${row.status} | Payment ${row.id}`));
     }
-    lines.push("Shared expenses");
-    for (const row of expenses ?? []) {
-      lines.push(`${row.created_at} | ${row.description} | ${row.amount} | ${row.status}`);
+    lines.push("", "Shared expenses");
+    for (const row of expenses) {
+      lines.push(...wrapText(`${formatLondon(row.created_at)} | ${row.description ?? ""} | ${row.amount} | ${row.status} | Expense ${row.id}`));
     }
     const recordChecksum = await sha256(new TextEncoder().encode(lines.join("\n")));
-    const footer = [`Generated ${generatedAt}`, ref, `Checksum ${recordChecksum}`];
+    const footer = [`Generated ${generatedAt}`, `Reference ${ref}`, `Integrity SHA-256 ${recordChecksum}`];
     const pageSize = 45;
     const pages: string[][] = [];
     for (let i = 0; i < lines.length; i += pageSize) pages.push(lines.slice(i, i + pageSize));
