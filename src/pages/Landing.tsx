@@ -1,4 +1,5 @@
 import FooterContact from "@/components/FooterContact";
+import { WebsiteOnly } from "@/hooks/useIsInApp";
 import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -330,6 +331,9 @@ const Landing = () => {
               <Link to="/resources/child-maintenance-guide" className="inline-flex min-h-6 items-center py-1 hover:text-foreground">Maintenance Guide</Link>
               <Link to="/resources/child-maintenance-guide#money-help" className="inline-flex min-h-6 items-center py-1 hover:text-foreground">Money Help</Link>
               <Link to="/faq" className="inline-flex min-h-6 items-center py-1 hover:text-foreground">FAQ</Link>
+              <WebsiteOnly>
+                <Link to="/families-change/" className="inline-flex min-h-6 items-center py-1 hover:text-foreground">Families Change pledge</Link>
+              </WebsiteOnly>
               <Link to="/privacy" className="inline-flex min-h-6 items-center py-1 hover:text-foreground">Privacy Policy</Link>
               <Link to="/accessibility" className="inline-flex min-h-6 items-center py-1 hover:text-foreground">Accessibility</Link>
               <span>© {new Date().getFullYear()} Collabor8</span>
