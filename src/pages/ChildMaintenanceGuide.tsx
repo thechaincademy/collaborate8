@@ -293,6 +293,7 @@ const ChildMaintenanceGuide = () => {
           <P>The standard formula used across the UK is based on the paying parent's gross weekly income, that's before tax and National Insurance. The percentages are:</P>
           <BList items={["1 child → 12% of gross weekly income", "2 children → 16% of gross weekly income", "3 or more children → 19% of gross weekly income"]} />
           <P>So if the paying parent earns £500 gross per week and there's one child, the starting figure would be £60 per week, around £260 per month.</P>
+          <P>To see how much child maintenance might apply to your family, use our free <Link to="/child-maintenance-calculator" className="font-medium text-foreground underline underline-offset-2 hover:text-primary">child maintenance calculator</Link>.</P>
           <ArticleH3>Three ways to get to a number</ArticleH3>
           <div className="my-6 mb-8 grid gap-4">
             {[
@@ -314,6 +315,7 @@ const ChildMaintenanceGuide = () => {
           <BList items={[<><strong>Overnight stays:</strong> the more nights the child spends with the paying parent, the lower the contribution</>, <><strong>Other children:</strong> if the paying parent supports other children, this can reduce the assessable amount</>, <><strong>Very low income:</strong> a smaller flat rate applies if earnings fall below a certain threshold</>]} />
           <ArticleH3>What if income changes?</ArticleH3>
           <P>Life doesn't stay still. Jobs change, hours vary, new children arrive. If the paying parent's income shifts significantly, it makes sense to revisit the amount. Collabor8 makes it easy to update your payment schedule and keep both parents informed, no difficult conversations needed, just a quick update in the app.</P>
+          <P>Wondering when payments stop? Read <Link to="/resources/how-long-do-you-pay-child-maintenance" className="font-medium text-foreground underline underline-offset-2 hover:text-primary">how long you pay child maintenance</Link> and what changes it.</P>
           <Callout><strong className="not-italic font-medium">Collabor8 tip:</strong> However you land on your number, calculator, formula, or a conversation over a cup of tea, Collabor8 is where you manage it from. Set it up once, and the app takes care of the rest.</Callout>
           <p className="mt-8 text-[0.95rem] text-muted-foreground">Related question: <Link to="/resources/is-my-child-maintenance-fair" className="font-medium text-foreground underline underline-offset-2 hover:text-primary">Is my child maintenance fair?</Link></p>
         </article>

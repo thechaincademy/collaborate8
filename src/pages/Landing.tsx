@@ -25,6 +25,9 @@ import TrustedBy from "@/components/TrustedBy";
 import InstallAppButtons from "@/components/InstallAppButtons";
 import RedirectIfSignedIn from "@/components/RedirectIfSignedIn";
 import { useAppCtaHref } from "@/hooks/useAppCta";
+import { metaFor } from "@/seo/metaFor";
+
+const meta = metaFor("/");
 
 const Landing = () => {
   const navigate = useNavigate();
@@ -79,20 +82,20 @@ const Landing = () => {
     <RedirectIfSignedIn>
     <div className="min-h-screen bg-background">
       <Helmet>
-        <title>Collabor8 - Child Maintenance App for UK Parents</title>
-        <meta name="description" content="Collabor8 helps separated parents manage child maintenance payments, track expenses, and earn rewards. Free CMS calculator based on the official UK formula." />
-        <link rel="canonical" href="https://collaborate8.com/" />
-        <meta property="og:title" content="Collabor8 - Child Maintenance App for UK Parents" />
-        <meta property="og:description" content="Collabor8 helps separated parents manage child maintenance payments, track expenses, and earn rewards. Free CMS calculator based on the official UK formula." />
-        <meta property="og:url" content="https://collaborate8.com/" />
-        <meta name="twitter:title" content="Collabor8 - Child Maintenance App for UK Parents" />
-        <meta name="twitter:description" content="Collabor8 helps separated parents manage child maintenance payments, track expenses, and earn rewards. Free CMS calculator based on the official UK formula." />
+        <title>{meta.title}</title>
+        <meta name="description" content={meta.description} />
+        <link rel="canonical" href={meta.canonical} />
+        <meta property="og:title" content={meta.ogTitle} />
+        <meta property="og:description" content={meta.ogDescription} />
+        <meta property="og:url" content={meta.ogUrl} />
+        <meta name="twitter:title" content={meta.twitterTitle} />
+        <meta name="twitter:description" content={meta.twitterDescription} />
         <script type="application/ld+json">{JSON.stringify({
           "@context": "https://schema.org",
           "@type": "Organization",
           "name": "Collabor8",
           "url": "https://collaborate8.com",
-          "description": "UK child maintenance service for separated parents. Payment tracking, expense management, and rewards.",
+          "description": "Shared financial space for separated parents in the UK, for child maintenance, co-parent expense tracking and calm money conversations",
           "sameAs": []
         })}</script>
       </Helmet>
@@ -130,11 +133,11 @@ const Landing = () => {
               Separated, but still parenting together
             </p>
             <h1 className="font-display mb-6 max-w-2xl text-4xl font-extrabold tracking-tight text-foreground md:text-6xl lg:leading-[1.1]">
-              Let's talk finances.
+              Child maintenance app and co-parent expense tracker
             </h1>
 
             <p className="font-display mb-10 max-w-lg text-lg leading-relaxed text-foreground/80 md:text-xl">
-              Every month there are payments to make and conversations to have. Collabor8 is the system that holds it all together so both co-parents always know where they stand
+              Collabor8 is a shared financial space for separated parents, not just payments. Keep child maintenance and co-parent expense tracking in one place, with a clear record you both can see, and talk about money in a calm space with guided self-mediation tools.
             </p>
 
             <div className="flex w-full max-w-md flex-col items-center">

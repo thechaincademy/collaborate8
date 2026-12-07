@@ -53,7 +53,8 @@ const ResourcesIndex = () => {
           Resources for separated parents
         </h1>
         <p className="mb-8 text-[1.1rem] leading-[1.7] text-[#3D3D38]">
-          Free, plain-English guides to child maintenance and co-parenting finances in the UK.
+          Free, plain-English guides to child maintenance and co-parenting finances in the UK. Not sure where to start? Try our free{" "}
+          <Link to="/child-maintenance-calculator" className="font-medium text-[#1A1A18] underline decoration-primary decoration-2 underline-offset-2 hover:text-primary">child maintenance calculator</Link>.
         </p>
         <ul className="space-y-3">
           {cards.map((c) => (

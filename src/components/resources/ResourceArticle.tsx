@@ -1,6 +1,8 @@
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import GuideLayout from "@/components/guide/GuideLayout";
+import { WebsiteOnly } from "@/hooks/useIsInApp";
+import { relatedGuides } from "@/seo/relatedGuides";
 
 const SITE = "https://collaborate8.com";
 const serif = { fontFamily: "'Fraunces', Georgia, serif" };
@@ -157,6 +159,19 @@ const ResourceArticle = ({
             </div>
           ))}
         </div>
+
+        {(relatedGuides[route] ?? []).length > 0 && (
+          <WebsiteOnly>
+            <nav aria-label="Related guides" className="mt-10">
+              <h2 className="mb-3 text-[1.2rem] font-normal text-[#1A1A18]" style={serif}>Related guides</h2>
+              <ul className="space-y-2 text-base leading-[1.6]">
+                {relatedGuides[route].map((r) => (
+                  <li key={r.to}><L to={r.to}>{r.anchor}</L></li>
+                ))}
+              </ul>
+            </nav>
+          </WebsiteOnly>
+        )}
 
         <aside className="mt-12 rounded-2xl border border-primary/40 bg-secondary px-5 py-6 sm:px-7">
           <p className="mb-2 text-[1.35rem] font-normal leading-tight text-[#1A1A18]" style={serif}>{cta.heading}</p>

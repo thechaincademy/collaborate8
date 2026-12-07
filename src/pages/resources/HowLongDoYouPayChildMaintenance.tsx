@@ -1,4 +1,7 @@
 import ResourceArticle, { A, BList, H2, L, P, type FaqItem, type SourceItem } from "@/components/resources/ResourceArticle";
+import { metaFor } from "@/seo/metaFor";
+
+const meta = metaFor("/resources/how-long-do-you-pay-child-maintenance");
 
 const faq: FaqItem[] = [
   { q: "Does child maintenance stop when my child turns 16?", a: "Not always. If your child stays in approved full-time education or training, such as A levels or T Levels, child maintenance can continue until they leave or turn 20, whichever comes first." },
@@ -22,8 +25,8 @@ const sources: SourceItem[] = [
 const HowLongDoYouPayChildMaintenance = () => (
   <ResourceArticle
     route="/resources/how-long-do-you-pay-child-maintenance"
-    seoTitle="How Long Do You Pay Child Maintenance? UK | Collabor8"
-    description="Child maintenance usually runs until your child is 16, or under 20 if they stay in approved education or training. What counts, and what changes it."
+    seoTitle={meta.title}
+    description={meta.description}
     h1="How long do you pay child maintenance for?"
     crumbLabel="How long you pay child maintenance"
     lead="You usually pay child maintenance until your child turns 16, or until they turn 20 if they stay in approved full-time education or training that isn't advanced, such as A levels or T Levels. It ends sooner if they leave that education or training, and the amount can change along the way when your circumstances change."

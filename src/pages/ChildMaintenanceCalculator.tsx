@@ -4,6 +4,10 @@ import { useNavigate, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { track } from "@/lib/analytics";
 import TopBanner from "@/components/TopBanner";
+import { useIsInApp } from "@/hooks/useIsInApp";
+import { metaFor } from "@/seo/metaFor";
+
+const meta = metaFor("/child-maintenance-calculator");
 
 const nightOptions = [
   { value: 0, label: "Fewer than 52 nights" },
@@ -31,6 +35,9 @@ const fmt = (n: number) => "£" + n.toFixed(2);
 const fmtW = (n: number) => "£" + n.toFixed(2) + "/wk";
 
 const ChildMaintenanceCalculator = ({ embedded = false }: { embedded?: boolean }) => {
+  // New website-only SEO copy and links stay out of the app shell and the in-app web view.
+  const inApp = useIsInApp();
+  const web = !embedded && !inApp;
   const navigate = useNavigate();
   const [income, setIncome] = useState("");
   const [incomePeriod, setIncomePeriod] = useState("annual");
@@ -205,15 +212,14 @@ ${d.otherKidsNum > 0 ? `<tr><td>Adjusted weekly income</td><td style="text-align
       {!embedded && <TopBanner />}
       <div className="px-4 py-10 bg-background">
       <Helmet>
-        <title>Child Maintenance Calculator UK 2026 | Collabor8</title>
-        <meta name="description" content="Free child maintenance calculator based on the official UK CMS formula. Calculate weekly, monthly and annual payments instantly." />
-        <meta name="keywords" content="child maintenance calculator, child maintenance service, CMS calculator, child maintenance UK, how much child maintenance, child maintenance login" />
-        <link rel="canonical" href="https://collaborate8.com/child-maintenance-calculator" />
-        <meta property="og:title" content="Child Maintenance Calculator UK 2026 | Collabor8" />
-        <meta property="og:description" content="Free child maintenance calculator based on the official UK CMS formula. Calculate weekly, monthly and annual payments instantly." />
-        <meta property="og:url" content="https://collaborate8.com/child-maintenance-calculator" />
-        <meta name="twitter:title" content="Child Maintenance Calculator UK 2026 | Collabor8" />
-        <meta name="twitter:description" content="Free child maintenance calculator based on the official UK CMS formula. Calculate weekly, monthly and annual payments instantly." />
+        <title>{meta.title}</title>
+        <meta name="description" content={meta.description} />
+        <link rel="canonical" href={meta.canonical} />
+        <meta property="og:title" content={meta.ogTitle} />
+        <meta property="og:description" content={meta.ogDescription} />
+        <meta property="og:url" content={meta.ogUrl} />
+        <meta name="twitter:title" content={meta.twitterTitle} />
+        <meta name="twitter:description" content={meta.twitterDescription} />
         <meta property="og:type" content="website" />
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>
@@ -224,8 +230,17 @@ ${d.otherKidsNum > 0 ? `<tr><td>Adjusted weekly income</td><td style="text-align
           <span className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full bg-gold text-gold-foreground">
             <Calculator className="h-[14px] w-[14px]" />
           </span>
-          <h1 className="mt-3 text-[28px] font-semibold leading-tight tracking-tight">Child maintenance calculator</h1>
-          <p className="mt-2 text-sm leading-relaxed text-teal-foreground/85">Child maintenance in the UK is calculated using a standard government formula, based on the paying parent's gross weekly income and number of children. This calculator uses the same formula - giving you a baseline both parents can refer to.</p>
+          <h1 className="mt-3 text-[28px] font-semibold leading-tight tracking-tight">{web ? "Child maintenance calculator: how much will you pay or receive?" : "Child maintenance calculator"}</h1>
+          {!web ? (
+            <p className="mt-2 text-sm leading-relaxed text-teal-foreground/85">Child maintenance in the UK is calculated using a standard government formula, based on the paying parent's gross weekly income and number of children. This calculator uses the same formula - giving you a baseline both parents can refer to.</p>
+          ) : (
+            <div className="mt-3" data-testid="answer-block">
+              <h2 className="text-base font-semibold">How much is child maintenance?</h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-teal-foreground/90">
+                It depends on the paying parent's gross weekly income, how many children it covers, any other children they support, and how many nights the children stay with them. Through the Child Maintenance Service (CMS), a flat rate of £7 a week applies at low incomes, a formula based on income applies above that, and agreed overnight stays can reduce the amount. Use the free calculator below for an estimate; the figure the CMS works out could be higher or lower.
+              </p>
+            </div>
+          )}
           <div className="mt-4 grid grid-cols-3 gap-2 text-[11px] font-medium">
             <div className="rounded-lg bg-teal-foreground/10 px-2.5 py-2">Instant estimate</div>
             <div className="rounded-lg bg-teal-foreground/10 px-2.5 py-2">Shared care included</div>
@@ -244,9 +259,11 @@ ${d.otherKidsNum > 0 ? `<tr><td>Adjusted weekly income</td><td style="text-align
           <p className="text-[1.1rem] font-semibold leading-relaxed text-foreground">
             Many parents do not know where to start, and the child maintenance calculator can be a good starting point.
           </p>
-          <p className="mt-3 text-base leading-[1.7] text-[#333333]">
-            Child maintenance in the UK is calculated using a standard government formula, based on the paying parent's gross weekly income and the number of children. This calculator uses the same formula, giving you a baseline that both parents can refer to.
-          </p>
+          {!web && (
+            <p className="mt-3 text-base leading-[1.7] text-[#333333]">
+              Child maintenance in the UK is calculated using a standard government formula, based on the paying parent's gross weekly income and the number of children. This calculator uses the same formula, giving you a baseline that both parents can refer to.
+            </p>
+          )}
           <hr className="mt-7 border-t border-teal/60" />
         </div>
 
@@ -449,14 +466,33 @@ ${d.otherKidsNum > 0 ? `<tr><td>Adjusted weekly income</td><td style="text-align
               <li><strong className="text-[#1A1A18]">Nil rate</strong> - Income below £7 per week. No maintenance payable.</li>
               <li><strong className="text-[#1A1A18]">Flat rate</strong> - Income between £7 and £100/week, or on qualifying benefits. Fixed at £7/week.</li>
               <li><strong className="text-[#1A1A18]">Reduced rate</strong> - Income between £100 and £200/week. A graduated formula applies.</li>
-              <li><strong className="text-[#1A1A18]">Basic rate</strong> - Income above £200/week. 12% for 1 child, 16% for 2, 19% for 3+.</li>
+              <li><strong className="text-[#1A1A18]">Basic rate</strong> - Income from £200 up to £3,000/week. 12% for 1 child, 16% for 2, 19% for 3+.</li>
             </ul>
           </section>
+          {web && (
+            <section>
+              <h2 className="mb-2 text-lg font-semibold text-[#1A1A18]">Looking for the CSA calculator?</h2>
+              <p>
+                The Child Support Agency (CSA) was replaced by the Child Maintenance Service (CMS), so a CSA calculator now means a CMS calculator. This one follows the CMS rules, with{" "}
+                <Link to="/resources/is-my-child-maintenance-fair" className="underline hover:text-[#1A1A18]">a guide to whether your child maintenance is fair</Link>{" "}
+                if you want to check an amount you already pay or receive.
+              </p>
+            </section>
+          )}
           <section>
-            <h2 className="mb-2 text-lg font-semibold text-[#1A1A18]">Related resources</h2>
+            <h2 className="mb-2 text-lg font-semibold text-[#1A1A18]">{web ? "Related guides" : "Related resources"}</h2>
             <ul className="ml-5 list-disc space-y-1">
-              <li><Link to={embedded ? "/resources/child-maintenance-guide-app" : "/resources/child-maintenance-guide"} className="underline hover:text-[#1A1A18]">Child Maintenance Made Simple - Full Guide</Link></li>
-              {!embedded && <li><Link to="/resources/financial-coparenting-tips" className="underline hover:text-[#1A1A18]">Financial Co-parenting Tips</Link></li>}
+              <li><Link to={embedded ? "/resources/child-maintenance-guide-app" : "/resources/child-maintenance-guide"} className="underline hover:text-[#1A1A18]">{web ? "Complete guide to child maintenance in the UK" : "Child Maintenance Made Simple - Full Guide"}</Link></li>
+              {web && (
+                <>
+                  <li><Link to="/resources/is-my-child-maintenance-fair" className="underline hover:text-[#1A1A18]">Is my child maintenance fair? How the amount is worked out</Link></li>
+                  <li><Link to="/resources/what-does-child-maintenance-cover" className="underline hover:text-[#1A1A18]">What does child maintenance cover? School uniform, trips and clubs</Link></li>
+                  <li><Link to="/resources/how-long-do-you-pay-child-maintenance" className="underline hover:text-[#1A1A18]">How long do you pay child maintenance, and does it stop at 16?</Link></li>
+                  <li><Link to="/resources/child-maintenance-agreement" className="underline hover:text-[#1A1A18]">How to write a child maintenance agreement</Link></li>
+                  <li><Link to="/resources/finances-after-separation" className="underline hover:text-[#1A1A18]">Finances after separation and your child maintenance options</Link></li>
+                  <li><Link to="/resources/financial-coparenting-tips" className="underline hover:text-[#1A1A18]">Financial co-parenting tips</Link></li>
+                </>
+              )}
             </ul>
           </section>
         </div>

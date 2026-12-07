@@ -1,4 +1,7 @@
 import ResourceArticle, { A, BList, H2, H3, L, P, Table, type FaqItem, type SourceItem } from "@/components/resources/ResourceArticle";
+import { metaFor } from "@/seo/metaFor";
+
+const meta = metaFor("/resources/is-my-child-maintenance-fair");
 
 const faq: FaqItem[] = [
   { q: "Is child maintenance worked out on gross or take-home pay?", a: "Gross. The Child Maintenance Service uses the paying parent's income before tax, using information from HM Revenue and Customs, and turns it into a weekly figure." },
@@ -24,8 +27,8 @@ const sources: SourceItem[] = [
 const IsMyChildMaintenanceFair = () => (
   <ResourceArticle
     route="/resources/is-my-child-maintenance-fair"
-    seoTitle="Is My Child Maintenance Fair? UK Guide | Collabor8"
-    description="How UK child maintenance is worked out: gross income, number of children, overnight stays and other children. Both parents' views, and how to review."
+    seoTitle={meta.title}
+    description={meta.description}
     h1="Is my child maintenance fair?"
     crumbLabel="Is my child maintenance fair?"
     lead="A good way to judge whether your child maintenance is fair is to compare it with the figure the Child Maintenance Service would work out, which is based on the paying parent's gross income, the number of children, overnight stays and any other children they support. If your amount is far from that figure, or your circumstances have changed, it may be time to review it together."

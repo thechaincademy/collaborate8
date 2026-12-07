@@ -1,4 +1,7 @@
 import ResourceArticle, { A, BList, H2, L, P, type FaqItem, type SourceItem } from "@/components/resources/ResourceArticle";
+import { metaFor } from "@/seo/metaFor";
+
+const meta = metaFor("/resources/finances-after-separation");
 
 const faq: FaqItem[] = [
   { q: "What should we sort out first after separating?", a: "Start with your children: agree child maintenance, decide how extra costs will be shared, and start keeping a record. Then check your benefits, Council Tax and Child Benefit, and get advice on property or pensions." },
@@ -29,8 +32,8 @@ const sources: SourceItem[] = [
 const FinancesAfterSeparation = () => (
   <ResourceArticle
     route="/resources/finances-after-separation"
-    seoTitle="Finances After Separation: Where to Start | Collabor8"
-    description="Separated with children? A calm checklist for sorting money: child maintenance, shared costs, records, benefits checks and where to get free help."
+    seoTitle={meta.title}
+    description={meta.description}
     h1="Finances after separation: where to start"
     crumbLabel="Finances after separation"
     lead="Start with the money your children need: agree child maintenance, decide how you'll share extra costs, and keep a clear record from day one. Then check whether your benefits, Council Tax or Child Benefit should change, and get free advice on bigger questions like the home or pensions."
@@ -44,7 +47,7 @@ const FinancesAfterSeparation = () => (
     smallPrint={<>Checked against gov.uk and Citizens Advice on 6 October 2026. If you live in Northern Ireland, <A href="https://www.nidirect.gov.uk/articles/private-child-maintenance-arrangements">nidirect.gov.uk</A> has its own child maintenance guidance.</>}
     sources={sources}
   >
-    <H2>1. Start with what your children need</H2>
+    <H2>1. Start with what your children need: your child maintenance options</H2>
     <P>When you separate and have children, gov.uk says you and your ex-partner must share financial support for them. This is child maintenance. You can arrange it:</P>
     <BList items={[
       <>between yourselves, as a <L to="/resources/child-maintenance-agreement">family-based arrangement</L>, if you both agree</>,

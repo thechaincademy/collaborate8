@@ -5,16 +5,17 @@ import type { RouteMeta } from "../../scripts/routeHeadPlugin";
 const routeMeta = [
   {
     "route": "/",
-    "title": "Collabor8 - Child Maintenance App for UK Parents",
-    "description": "Collabor8 helps separated parents manage child maintenance payments, track expenses, and earn rewards. Free CMS calculator based on the official UK formula.",
+    "h1": "Child maintenance app and co-parent expense tracker",
+    "title": "Collabor8: Child Maintenance App & Expense Tracker",
+    "description": "Collabor8 is a child maintenance app and co-parent expense tracker: one shared financial space for separated parents to track costs and talk about money.",
     "canonical": "https://collaborate8.com/",
-    "ogTitle": "Collabor8 - Child Maintenance App for UK Parents",
-    "ogDescription": "Collabor8 helps separated parents manage child maintenance payments, track expenses, and earn rewards. Free CMS calculator based on the official UK formula.",
+    "ogTitle": "Collabor8: Child Maintenance App & Expense Tracker",
+    "ogDescription": "Collabor8 is a child maintenance app and co-parent expense tracker: one shared financial space for separated parents to track costs and talk about money.",
     "ogUrl": "https://collaborate8.com/",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Collabor8 - Child Maintenance App for UK Parents",
-    "twitterDescription": "Collabor8 helps separated parents manage child maintenance payments, track expenses, and earn rewards. Free CMS calculator based on the official UK formula."
+    "twitterTitle": "Collabor8: Child Maintenance App & Expense Tracker",
+    "twitterDescription": "Collabor8 is a child maintenance app and co-parent expense tracker: one shared financial space for separated parents to track costs and talk about money."
   },
   {
     "route": "/splash",
@@ -110,16 +111,17 @@ const routeMeta = [
   },
   {
     "route": "/child-maintenance-calculator",
-    "title": "Child Maintenance Calculator UK 2026 | Collabor8",
-    "description": "Free child maintenance calculator based on the official UK CMS formula. Calculate weekly, monthly and annual payments instantly.",
+    "h1": "Child maintenance calculator: how much will you pay or receive?",
+    "title": "Child Maintenance Calculator UK: How Much Is It? | Collabor8",
+    "description": "See how much child maintenance is likely to be. Free UK calculator using Child Maintenance Service rules, with weekly and monthly amounts in a minute.",
     "canonical": "https://collaborate8.com/child-maintenance-calculator",
-    "ogTitle": "Child Maintenance Calculator UK 2026 | Collabor8",
-    "ogDescription": "Free child maintenance calculator based on the official UK CMS formula. Calculate weekly, monthly and annual payments instantly.",
+    "ogTitle": "Child Maintenance Calculator UK: How Much Is It? | Collabor8",
+    "ogDescription": "See how much child maintenance is likely to be. Free UK calculator using Child Maintenance Service rules, with weekly and monthly amounts in a minute.",
     "ogUrl": "https://collaborate8.com/child-maintenance-calculator",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Child Maintenance Calculator UK 2026 | Collabor8",
-    "twitterDescription": "Free child maintenance calculator based on the official UK CMS formula. Calculate weekly, monthly and annual payments instantly."
+    "twitterTitle": "Child Maintenance Calculator UK: How Much Is It? | Collabor8",
+    "twitterDescription": "See how much child maintenance is likely to be. Free UK calculator using Child Maintenance Service rules, with weekly and monthly amounts in a minute."
   },
   {
     "route": "/faq",
@@ -240,42 +242,45 @@ const routeMeta = [
   },
   {
     "route": "/resources/finances-after-separation",
-    "title": "Finances After Separation: Where to Start | Collabor8",
-    "description": "Separated with children? A calm checklist for sorting money: child maintenance, shared costs, records, benefits checks and where to get free help.",
+    "h1": "Finances after separation: where to start",
+    "title": "Finances After Separation: Your Child Maintenance Options",
+    "description": "Separated with children? A calm checklist for sorting money: your child maintenance options, shared costs, records, benefits checks and free help.",
     "canonical": "https://collaborate8.com/resources/finances-after-separation",
-    "ogTitle": "Finances After Separation: Where to Start | Collabor8",
-    "ogDescription": "Separated with children? A calm checklist for sorting money: child maintenance, shared costs, records, benefits checks and where to get free help.",
+    "ogTitle": "Finances After Separation: Your Child Maintenance Options",
+    "ogDescription": "Separated with children? A calm checklist for sorting money: your child maintenance options, shared costs, records, benefits checks and free help.",
     "ogUrl": "https://collaborate8.com/resources/finances-after-separation",
     "ogType": "article",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Finances After Separation: Where to Start | Collabor8",
-    "twitterDescription": "Separated with children? A calm checklist for sorting money: child maintenance, shared costs, records, benefits checks and where to get free help."
+    "twitterTitle": "Finances After Separation: Your Child Maintenance Options",
+    "twitterDescription": "Separated with children? A calm checklist for sorting money: your child maintenance options, shared costs, records, benefits checks and free help."
   },
   {
     "route": "/resources/how-long-do-you-pay-child-maintenance",
+    "h1": "How long do you pay child maintenance for?",
     "title": "How Long Do You Pay Child Maintenance? UK | Collabor8",
-    "description": "Child maintenance usually runs until your child is 16, or under 20 if they stay in approved education or training. What counts, and what changes it.",
+    "description": "How long do you pay child maintenance? Usually until your child is 16, or under 20 in approved education or training. What counts, and what changes it.",
     "canonical": "https://collaborate8.com/resources/how-long-do-you-pay-child-maintenance",
     "ogTitle": "How Long Do You Pay Child Maintenance? UK | Collabor8",
-    "ogDescription": "Child maintenance usually runs until your child is 16, or under 20 if they stay in approved education or training. What counts, and what changes it.",
+    "ogDescription": "How long do you pay child maintenance? Usually until your child is 16, or under 20 in approved education or training. What counts, and what changes it.",
     "ogUrl": "https://collaborate8.com/resources/how-long-do-you-pay-child-maintenance",
     "ogType": "article",
     "twitterCard": "summary_large_image",
     "twitterTitle": "How Long Do You Pay Child Maintenance? UK | Collabor8",
-    "twitterDescription": "Child maintenance usually runs until your child is 16, or under 20 if they stay in approved education or training. What counts, and what changes it."
+    "twitterDescription": "How long do you pay child maintenance? Usually until your child is 16, or under 20 in approved education or training. What counts, and what changes it."
   },
   {
     "route": "/resources/is-my-child-maintenance-fair",
-    "title": "Is My Child Maintenance Fair? UK Guide | Collabor8",
-    "description": "How UK child maintenance is worked out: gross income, number of children, overnight stays and other children. Both parents' views, and how to review.",
+    "h1": "Is my child maintenance fair?",
+    "title": "Is My Child Maintenance Fair? How Much to Expect | Collabor8",
+    "description": "How much child maintenance is fair? See how the Child Maintenance Service works out an amount: income, children, overnight stays, and how to review it.",
     "canonical": "https://collaborate8.com/resources/is-my-child-maintenance-fair",
-    "ogTitle": "Is My Child Maintenance Fair? UK Guide | Collabor8",
-    "ogDescription": "How UK child maintenance is worked out: gross income, number of children, overnight stays and other children. Both parents' views, and how to review.",
+    "ogTitle": "Is My Child Maintenance Fair? How Much to Expect | Collabor8",
+    "ogDescription": "How much child maintenance is fair? See how the Child Maintenance Service works out an amount: income, children, overnight stays, and how to review it.",
     "ogUrl": "https://collaborate8.com/resources/is-my-child-maintenance-fair",
     "ogType": "article",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Is My Child Maintenance Fair? UK Guide | Collabor8",
-    "twitterDescription": "How UK child maintenance is worked out: gross income, number of children, overnight stays and other children. Both parents' views, and how to review."
+    "twitterTitle": "Is My Child Maintenance Fair? How Much to Expect | Collabor8",
+    "twitterDescription": "How much child maintenance is fair? See how the Child Maintenance Service works out an amount: income, children, overnight stays, and how to review it."
   },
   {
     "route": "/resources/parental-conflict-and-children",
@@ -305,16 +310,17 @@ const routeMeta = [
   },
   {
     "route": "/resources/what-does-child-maintenance-cover",
+    "h1": "What does child maintenance cover?",
     "title": "What Does Child Maintenance Cover? UK Guide | Collabor8",
-    "description": "Does child maintenance cover school uniform, trips, clubs or the dentist? What it is for, and simple ways UK parents can split extra costs fairly.",
+    "description": "What does child maintenance cover? School uniform, trips, clubs and the dentist: what it is for, and simple ways UK parents can split extra costs fairly.",
     "canonical": "https://collaborate8.com/resources/what-does-child-maintenance-cover",
     "ogTitle": "What Does Child Maintenance Cover? UK Guide | Collabor8",
-    "ogDescription": "Does child maintenance cover school uniform, trips, clubs or the dentist? What it is for, and simple ways UK parents can split extra costs fairly.",
+    "ogDescription": "What does child maintenance cover? School uniform, trips, clubs and the dentist: what it is for, and simple ways UK parents can split extra costs fairly.",
     "ogUrl": "https://collaborate8.com/resources/what-does-child-maintenance-cover",
     "ogType": "article",
     "twitterCard": "summary_large_image",
     "twitterTitle": "What Does Child Maintenance Cover? UK Guide | Collabor8",
-    "twitterDescription": "Does child maintenance cover school uniform, trips, clubs or the dentist? What it is for, and simple ways UK parents can split extra costs fairly."
+    "twitterDescription": "What does child maintenance cover? School uniform, trips, clubs and the dentist: what it is for, and simple ways UK parents can split extra costs fairly."
   },
   {
     "route": "/contact",

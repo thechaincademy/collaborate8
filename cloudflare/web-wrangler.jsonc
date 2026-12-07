@@ -1,0 +1,15 @@
+{
+  "name": "collabor8-web",
+  "account_id": "f1bbd03befd43c28ddad50b4fcfa90c4",
+  "compatibility_date": "2026-11-18",
+  "main": "worker.js",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "html_handling": "drop-trailing-slash",
+    "run_worker_first": true
+  }
+}

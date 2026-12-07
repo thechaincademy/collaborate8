@@ -14,6 +14,8 @@ export interface RouteMeta {
   twitterCard: string;
   twitterTitle: string;
   twitterDescription: string;
+  /** Visible page H1. Written into the no-JavaScript fallback of this route's HTML so crawlers see this page's heading. */
+  h1?: string;
   ogImage?: string;
   twitterImage?: string;
 }
@@ -24,6 +26,8 @@ const escapeAttribute = (value: string) => value
   .replace(/>/g, "&gt;")
   .replace(/"/g, "&quot;")
   .replace(/'/g, "&#39;");
+
+const escapeText = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export function replaceRouteHead(html: string, meta: RouteMeta): string {
   const required: (keyof RouteMeta)[] = [
@@ -61,7 +65,7 @@ export function replaceRouteHead(html: string, meta: RouteMeta): string {
     }).map(([name, value]) => `<meta name="${name}" content="${escapeAttribute(value)}" data-rh="true" />`),
   ].join("\n    ");
 
-  return html.replace(/(<head\b[^>]*>)([\s\S]*?)(<\/head>)/i, (_match, open: string, head: string, close: string) => {
+  const withHead = html.replace(/(<head\b[^>]*>)([\s\S]*?)(<\/head>)/i, (_match, open: string, head: string, close: string) => {
     // Keep script contents and comments byte-for-byte, even if they mention tags.
     const cleaned = head.replace(/<script\b[^>]*>[\s\S]*?<\/script>|<!--[\s\S]*?-->|<title\b[^>]*>[\s\S]*?<\/title>|<(?:meta|link)\b[^>]*>/gi, (tag: string) => {
       if (/^<title\b/i.test(tag)) return "";
@@ -78,6 +82,9 @@ export function replaceRouteHead(html: string, meta: RouteMeta): string {
     });
     return `${open}${cleaned}\n    ${tags}\n  ${close}`;
   });
+  // Routes without their own h1 use the page title minus the brand, so no route repeats the homepage heading.
+  const h1 = meta.h1 ?? meta.title.replace(/\s*(?:\||-|:)\s*Collabor8$/, "");
+  return withHead.replace(/(<noscript>\s*<h1>)[\s\S]*?(<\/h1>)/i, (_m, open: string, close: string) => `${open}${escapeText(h1)}${close}`);
 }
 
 export function routeHeadPlugin(routes: readonly RouteMeta[]): Plugin {

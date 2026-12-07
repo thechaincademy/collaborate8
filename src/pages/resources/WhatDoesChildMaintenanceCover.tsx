@@ -1,4 +1,7 @@
 import ResourceArticle, { A, BList, H2, L, OList, P, type FaqItem, type SourceItem } from "@/components/resources/ResourceArticle";
+import { metaFor } from "@/seo/metaFor";
+
+const meta = metaFor("/resources/what-does-child-maintenance-cover");
 
 const faq: FaqItem[] = [
   { q: "Does child maintenance cover school uniform?", a: "It can, if you both agree. There's no official list of what child maintenance pays for. In a family-based arrangement you decide whether uniform comes out of the regular payment or is split separately. The Child Maintenance Service works out one weekly amount and doesn't add a separate sum for uniform." },
@@ -24,8 +27,8 @@ const sources: SourceItem[] = [
 const WhatDoesChildMaintenanceCover = () => (
   <ResourceArticle
     route="/resources/what-does-child-maintenance-cover"
-    seoTitle="What Does Child Maintenance Cover? UK Guide | Collabor8"
-    description="Does child maintenance cover school uniform, trips, clubs or the dentist? What it is for, and simple ways UK parents can split extra costs fairly."
+    seoTitle={meta.title}
+    description={meta.description}
     h1="What does child maintenance cover?"
     crumbLabel="What child maintenance covers"
     lead="Child maintenance is a contribution towards your child's everyday living costs when one parent doesn't live with them, and there is no official list of what it must pay for. That means extras like school uniform, trips, clubs and private dental care are covered only if you both agree, so it helps to decide how you'll split them before the bills arrive."
