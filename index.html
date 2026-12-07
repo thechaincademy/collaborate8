@@ -141,17 +141,28 @@
       } catch (e) { /* storage unavailable */ }
     </script>
 
-    <!-- Cloudflare Web Analytics: cookieless, no consent needed. Live site only; skipped on test hosts and internal devices. -->
+    <!-- Cloudflare Web Analytics: cookieless, no consent needed. Live site only; skipped on test hosts, internal devices, and the phone-app web view. version must be set so the beacon posts to same-origin /cdn-cgi/rum (this hostname is proxied). Without it, pageload XHRs go to cloudflareinsights.com and are blocked by CORS. -->
     <script>
+      window.c8IsInApp = function () {
+        try {
+          if (navigator.userAgent.indexOf('Collabor8App') !== -1) return true;
+          if (new URLSearchParams(window.location.search).get('app') === '1') return true;
+          if (sessionStorage.getItem('c8-in-app') === '1') return true;
+        } catch (e) { /* storage or UA unavailable */ }
+        var html = document.documentElement;
+        var body = document.body;
+        return !!(html && html.classList && html.classList.contains('c8-in-app')) ||
+               !!(body && body.classList && body.classList.contains('c8-in-app'));
+      };
       window.c8LoadCfWebAnalytics = function () {
         if (!window.c8IsLiveHost || !window.c8IsLiveHost()) return;
-        if (window.c8CfWaLoaded || (window.c8IsInternal && window.c8IsInternal())) return;
+        if (window.c8CfWaLoaded || (window.c8IsInternal && window.c8IsInternal()) || window.c8IsInApp()) return;
         window.c8CfWaLoaded = true;
         var s = document.createElement('script');
         s.type = 'module';
         s.defer = true;
         s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
-        s.setAttribute('data-cf-beacon', '{"token": "145ca7b31d784137a41777ec76fe69c3"}');
+        s.setAttribute('data-cf-beacon', '{"token": "145ca7b31d784137a41777ec76fe69c3","version":"2024.11.0"}');
         document.head.appendChild(s);
       };
       window.c8LoadCfWebAnalytics();
