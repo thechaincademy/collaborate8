@@ -63,6 +63,7 @@ import Premium from "./pages/Premium";
 import CookiePolicy from "./pages/CookiePolicy";
 import Accessibility from "./pages/Accessibility";
 import FAQ from "./pages/FAQ";
+import GetHelp from "./pages/GetHelp";
 import CommunicationGuide from "./pages/CommunicationGuide";
 import CostOfConflict from "./pages/CostOfConflict";
 import TaxAndBenefits from "./pages/TaxAndBenefits";
@@ -167,6 +168,7 @@ const App = () => (
           <Route path="/cookies" element={<CookiePolicy />} />
           <Route path="/accessibility" element={<Accessibility />} />
           <Route path="/faq" element={<FAQ />} />
+          <Route path="/get-help" element={<GetHelp />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/families-change" element={<FamiliesChange />} />

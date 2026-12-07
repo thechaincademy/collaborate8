@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Send, ArrowLeft, Sparkles, ChevronDown, Loader2, FileText, UserPlus, Download, Check, MessageCircle, FolderOpen, Paperclip } from "lucide-react";
 import { downloadChatPdf } from "@/lib/chatPdf";
+import { fetchAllChatMessagesForRecord } from "@/lib/chatRecordMessages";
 import { profileDisplayName } from "@/lib/profileDisplay";
 import DashboardHeader from "./DashboardHeader";
 import { Textarea } from "@/components/ui/textarea";
@@ -207,16 +208,17 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
       await downloadRecord();
       return;
     }
-    const [{ data: cp }, { data: exp }] = await Promise.all([
+    const [{ data: cp }, { data: exp }, allMessages] = await Promise.all([
       supabase.from("profiles").select("first_name, last_name").eq("id", coparentId).maybeSingle(),
       supabase.from("expense_requests").select("description, amount, status, created_at, kind").eq("kind", "split_request").in("status", ["agreed", "rejected"]).order("created_at"),
+      fetchAllChatMessagesForRecord(user.id, coparentId),
     ]);
     const nm = (a?: string | null, b?: string | null, f = "") => `${a ?? ""} ${b ?? ""}`.trim() || f;
     downloadChatPdf({
       myId: user.id,
       myName: nm(profile?.first_name, profile?.last_name, "You"),
       coparentName: profileDisplayName(cp),
-      messages,
+      messages: allMessages ?? messages,
       agreements: (exp ?? []) as any,
     });
   };
@@ -884,7 +886,7 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
             A calmer way to say it?
           </h2>
           <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-            This might read more strongly than you mean. Keeping the focus on your child usually helps.
+            Here is a suggested version. You can send it, edit it, or send your own words.
           </p>
 
           <div className="mt-5 w-full rounded-2xl border border-border bg-card p-4 text-left">
@@ -901,8 +903,12 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
             <p className="mt-1.5 text-sm text-foreground">{intercept.suggestion}</p>
           </div>
 
-          <div className="mt-5 flex w-full flex-col gap-2">
+          <p className="mt-5 text-sm text-foreground">
+            You choose what to send. Both options below send a message, and you can always send your own words.
+          </p>
+          <div className="mt-3 flex w-full flex-col gap-2">
             <Button
+              variant="outline"
               onClick={() => {
                 focusTextareaRef.current = true;
                 insertMessage(intercept.suggestion, {
@@ -911,7 +917,7 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
                 });
               }}
               disabled={sending}
-              className="min-h-11 w-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="min-h-11 w-full border-foreground font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               Send this
             </Button>
@@ -924,13 +930,13 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
               Edit
             </Button>
             <Button
-              variant="ghost"
+              variant="outline"
               onClick={() => {
                 focusTextareaRef.current = true;
                 insertMessage(intercept.draft, { original: intercept.draft });
               }}
               disabled={sending}
-              className="min-h-11 w-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="min-h-11 w-full border-foreground font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               Send my original
             </Button>

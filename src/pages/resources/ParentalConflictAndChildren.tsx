@@ -65,7 +65,7 @@ const ParentalConflictAndChildren = () => (
       <><strong>Agree the rules for extras in advance,</strong> so each new cost isn't a fresh negotiation. See <L to="/resources/what-does-child-maintenance-cover">what child maintenance covers</L>.</>,
       <><strong>Mind your words.</strong> gov.uk suggests avoiding phrases like "you never..." or "you always...", which can make a conversation much harder.</>,
       <><strong>Pause when you need to.</strong> It's fine to stop and come back to it another day.</>,
-      <><strong>Bring in help.</strong> A family mediator can help you reach an agreement. You can search on the <A href="https://www.familymediationcouncil.org.uk/find-local-mediator/">Family Mediation Council</A> website.</>,
+      <><strong>Bring in help.</strong> A family mediator can help you reach an agreement. You can search on the <A href="https://www.familymediationcouncil.org.uk/find-local-mediator/">Family Mediation Council</A> website. Mediation is not suitable where there is abuse or a protective order.</>,
     ]} />
     <P>Our page on <L to="/resources/talking-to-your-ex-about-money">talking to your ex about money</L> goes into more detail, and our <L to="/resources/financial-coparenting-tips">co-parenting finance tips</L> are a quick refresher.</P>
 

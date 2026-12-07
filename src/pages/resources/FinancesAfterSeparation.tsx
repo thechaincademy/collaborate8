@@ -9,7 +9,7 @@ const faq: FaqItem[] = [
   { q: "Do I pay tax on child maintenance?", a: "No. gov.uk says you won't have to pay tax on child maintenance payments." },
   { q: "We weren't married. Do we have the same rights?", a: "Not over money and property. In England and Wales, partners who weren't married or in a civil partnership don't have the same rights, even if they have children. Both parents still have to share financial support for their children." },
   { q: "Can I get money off Council Tax after separating?", a: "If you now live on your own, or everyone else in your home is disregarded (children under 18 count as disregarded), gov.uk says you can get 25% off. Apply to your local council." },
-  { q: "Where can I get free help with money after separation?", a: "Citizens Advice, MoneyHelper, gov.uk's Get help arranging child maintenance tool and a local family mediator are all good places to start." },
+  { q: "Where can I get free help with money after separation?", a: "Citizens Advice, MoneyHelper, gov.uk's Get help arranging child maintenance tool and a local family mediator are all good places to start. Mediation is not suitable where there is abuse or a protective order." },
 ];
 
 const sources: SourceItem[] = [
@@ -83,7 +83,7 @@ const FinancesAfterSeparation = () => (
       <><strong><A href="https://www.citizensadvice.org.uk/">Citizens Advice</A></strong> has free advice on child maintenance, benefits, separation and more.</>,
       <><strong><A href="https://www.moneyhelper.org.uk/en/family-and-care/divorce-and-separation">MoneyHelper</A></strong> has free guides on sorting out money when you separate, whether or not you were married.</>,
       <><strong><A href="https://child-maintenance.service.gov.uk/apply/get-help-arranging-child-maintenance/">Get help arranging child maintenance</A></strong> on gov.uk walks you through your options.</>,
-      <><strong>A family mediator</strong> can help you agree arrangements. Search on the <A href="https://www.familymediationcouncil.org.uk/find-local-mediator/">Family Mediation Council</A> website. gov.uk says you can usually get a voucher worth up to £500 towards the cost of mediation when you need to agree arrangements for your children.</>,
+      <><strong>A family mediator</strong> can help you agree arrangements. Search on the <A href="https://www.familymediationcouncil.org.uk/find-local-mediator/">Family Mediation Council</A> website. gov.uk says you can usually get a voucher worth up to £500 towards the cost of mediation when you need to agree arrangements for your children. Mediation is not suitable where there is abuse or a protective order.</>,
       <><strong>Relate</strong> offers counselling, and <strong>Samaritans</strong> are there if you or someone you know is struggling to cope. gov.uk lists both.</>,
     ]} />
     <P>When you're ready to talk money with your ex, our page on <L to="/resources/talking-to-your-ex-about-money">talking to your ex about money</L> can help.</P>

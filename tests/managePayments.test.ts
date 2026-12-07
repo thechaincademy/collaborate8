@@ -96,11 +96,14 @@ describe("Manage payments copy and rules", () => {
 });
 
 describe("Manage payments wiring", () => {
-  test("Settings points at Manage payments; the old payout page and Stripe-portal row are gone from Settings", () => {
+  test("Settings points at Manage payments; the old payout page is gone, and Stop a recurring payment stays in Account on the website", () => {
     const row = read("src/components/settings/CoparentLinkSettings.tsx");
     expect(row).toContain('navigate("/manage-payments")');
     expect(row).not.toContain("Payout details with Stripe");
-    expect(read("src/pages/Settings.tsx")).not.toContain("Stop a recurring payment");
+    const settings = read("src/pages/Settings.tsx");
+    expect(settings).toContain("Stop a recurring payment");
+    expect(settings).toMatch(/\{!inApp && \([\s\S]*Stop a recurring payment/);
+    expect(settings).toContain('body: { action: "customer-portal" }');
   });
 
   test("routes: /manage-payments is signed-in only and the old page redirects to it", () => {

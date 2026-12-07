@@ -93,7 +93,7 @@ const WhatDoesChildMaintenanceCover = () => (
     <P>gov.uk says that if you can't afford school uniform or PE kit, you should contact the headteacher to check what support is available. In England, your local council may be able to help with uniform costs. gov.uk also says that from September 2026, schools should not require parents to buy more than 3 branded uniform items, or 4 at secondary and middle schools if one of them is a tie.</P>
 
     <H2>If you can't agree</H2>
-    <P>A family mediator can help you both find an arrangement that works. You can search for one on the <A href="https://www.familymediationcouncil.org.uk/find-local-mediator/">Family Mediation Council</A> website. If you can't agree, or you don't feel safe talking to the other parent, the Child Maintenance Service can work out an amount, although it won't split extra costs for you. To see the standard figure first, try our free <L to="/child-maintenance-calculator">child maintenance calculator</L>.</P>
+    <P>A family mediator can help you both find an arrangement that works. You can search for one on the <A href="https://www.familymediationcouncil.org.uk/find-local-mediator/">Family Mediation Council</A> website. If you can't agree, or you don't feel safe talking to the other parent, the Child Maintenance Service can work out an amount, although it won't split extra costs for you. Mediation is not suitable where there is abuse or a protective order. To see the standard figure first, try our free <L to="/child-maintenance-calculator">child maintenance calculator</L>.</P>
   </ResourceArticle>
 );
 

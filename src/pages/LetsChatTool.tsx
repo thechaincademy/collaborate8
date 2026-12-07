@@ -142,6 +142,9 @@ const LetsChatTool = () => {
               <p className="mb-8 text-muted-foreground">
                 An interactive guide for both parents to work through together. Pick a topic, take turns answering the prompts, and use your answers to reach agreement.
               </p>
+              <p className="mb-8 text-sm text-muted-foreground">
+                This tool is for parents who both feel comfortable talking together. Mediation is not suitable where there is abuse or a protective order, and this tool is not suitable where a court order limits contact. If you feel unsafe, see <a href="/get-help" className="underline">Get help if you feel unsafe</a>.
+              </p>
               <div className="flex flex-col gap-3">
                 {TOPICS.map((t) => (
                   <button
