@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import GuideLayout from "@/components/guide/GuideLayout";
 import QueryRedirect from "@/components/QueryRedirect";
 import { useAuth } from "@/hooks/useAuth";
+import { WebsiteOnly } from "@/hooks/useIsInApp";
 
 const TITLE = "Child Maintenance Resources for UK Parents | Collabor8";
 const DESC = "Free guides for separated parents in the UK: what child maintenance covers, written agreements, how long it lasts, fair amounts and calm money talks.";
@@ -67,6 +68,17 @@ const ResourcesIndex = () => {
               </Link>
             </li>
           ))}
+          <WebsiteOnly>
+            <li>
+              <Link to="/families-change/" className="flex items-center gap-4 rounded-2xl border border-[#E4E2DA] bg-card p-5 transition-colors hover:border-primary">
+                <div className="flex-1">
+                  <h2 className="mb-1 text-[1.15rem] font-normal leading-tight text-[#1A1A18]" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>Families Change pledge</h2>
+                  <p className="text-[0.95rem] leading-[1.6] text-[#3D3D38]">Make a Families Change pledge with Collabor8 and National Family Mediation.</p>
+                </div>
+                <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+              </Link>
+            </li>
+          </WebsiteOnly>
         </ul>
       </div>
     </GuideLayout>

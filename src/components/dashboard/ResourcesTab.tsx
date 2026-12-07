@@ -1,7 +1,8 @@
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { BookOpen, Calculator, ChevronRight, MessageCircle } from "lucide-react";
+import { BookOpen, Calculator, ChevronRight, HeartHandshake, MessageCircle } from "lucide-react";
 import DashboardHeader from "./DashboardHeader";
+import { useIsInApp } from "@/hooks/useIsInApp";
 import resourcesImage from "@/assets/resources-learning-hd.jpg";
 
 const resources = [
@@ -31,6 +32,7 @@ const resources = [
 
 const ResourcesTab = () => {
   const navigate = useNavigate();
+  const inApp = useIsInApp();
   return (
     <div className="px-6 pt-12">
       <DashboardHeader title="Resources" />
@@ -71,6 +73,24 @@ const ResourcesTab = () => {
             <ChevronRight className="h-5 w-5 text-muted-foreground" />
           </motion.button>
         ))}
+        {!inApp && (
+          <motion.button
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 + resources.length * 0.1 }}
+            onClick={() => navigate("/families-change/")}
+            className="flex w-full items-center gap-4 rounded-2xl bg-card p-4 text-left"
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted">
+              <HeartHandshake className="h-6 w-6 text-foreground" />
+            </div>
+            <div className="flex-1">
+              <p className="font-semibold text-foreground">Families Change pledge</p>
+              <p className="text-sm text-muted-foreground">Make a Families Change pledge with Collabor8 and National Family Mediation.</p>
+            </div>
+            <ChevronRight className="h-5 w-5 text-muted-foreground" />
+          </motion.button>
+        )}
       </div>
 
       <motion.div

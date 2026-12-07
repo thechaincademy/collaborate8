@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { WebsiteOnly } from "@/hooks/useIsInApp";
 
 const links = [
   { label: "All resources", to: "/resources" },
@@ -22,6 +23,13 @@ const FooterResources = ({ onDark = false }: { onDark?: boolean }) => (
           </Link>
         </li>
       ))}
+      <WebsiteOnly>
+        <li>
+          <Link to="/families-change/" className={`inline-flex min-h-6 items-center no-underline ${onDark ? "text-background/70 hover:text-background" : "text-muted-foreground hover:text-foreground"}`}>
+            Families Change pledge
+          </Link>
+        </li>
+      </WebsiteOnly>
     </ul>
   </nav>
 );
