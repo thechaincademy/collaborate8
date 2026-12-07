@@ -1,4 +1,5 @@
 import { handlePodcastEpisodes } from "./podcast-feed.js";
+import { isKnownPath, notFoundResponse } from "./knownRoutes.js";
 
 // Deployed from a folder with this file as worker.js next to podcast-feed.js and the built site (see web-wrangler.jsonc).
 const APEX = "collaborate8.com";
@@ -21,6 +22,18 @@ export default {
 
     if (url.pathname === "/api/podcast-episodes" && request.method === "GET") {
       return handlePodcastEpisodes(request, ctx);
+    }
+
+    // Unknown paths must not fall through to the homepage SPA (that looked like a real page to Google).
+    if ((request.method === "GET" || request.method === "HEAD") && !isKnownPath(url.pathname)) {
+      const missing = notFoundResponse();
+      if (request.method === "HEAD") return new Response(null, { status: 404, headers: missing.headers });
+      if (url.hostname.endsWith(".workers.dev")) {
+        const headers = new Headers(missing.headers);
+        headers.set("X-Robots-Tag", "noindex, nofollow");
+        return new Response(missing.body, { status: 404, headers });
+      }
+      return missing;
     }
 
     const res = await env.ASSETS.fetch(request);
