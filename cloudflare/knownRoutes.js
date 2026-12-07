@@ -38,6 +38,7 @@ export const EXACT_ROUTES = Object.freeze([
   "/cookies",
   "/accessibility",
   "/faq",
+  "/get-help",
   "/about",
   "/contact",
   "/families-change",

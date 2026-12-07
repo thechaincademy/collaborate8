@@ -137,6 +137,19 @@ const routeMeta = [
     "twitterDescription": "Everything you need to know about Collabor8 - the UK's first shared financial platform for separated parents managing child maintenance, shared expenses and post-separation finances."
   },
   {
+    "route": "/get-help",
+    "title": "Get help if you feel unsafe - Collabor8",
+    "description": "Free, confidential help if you feel unsafe: emergency services on 999, the National Centre for Domestic Violence (NCDV) and the gov.uk legal aid checker.",
+    "canonical": "https://collaborate8.com/get-help",
+    "ogTitle": "Get help if you feel unsafe - Collabor8",
+    "ogDescription": "Free, confidential help if you feel unsafe: emergency services on 999, the National Centre for Domestic Violence (NCDV) and the gov.uk legal aid checker.",
+    "ogUrl": "https://collaborate8.com/get-help",
+    "ogType": "website",
+    "twitterCard": "summary_large_image",
+    "twitterTitle": "Get help if you feel unsafe - Collabor8",
+    "twitterDescription": "Free, confidential help if you feel unsafe: emergency services on 999, the National Centre for Domestic Violence (NCDV) and the gov.uk legal aid checker."
+  },
+  {
     "route": "/privacy",
     "title": "Privacy Policy - Collabor8",
     "description": "Collabor8 Privacy Policy. Learn how Collaborate Technologies Ltd collects, uses, shares and protects your personal data. UK GDPR compliant.",
