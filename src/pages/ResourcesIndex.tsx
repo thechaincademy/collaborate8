@@ -71,7 +71,7 @@ const ResourcesIndex = () => {
           ))}
           <WebsiteOnly>
             <li>
-              <Link to="/families-change/" className="flex items-center gap-4 rounded-2xl border border-[#E4E2DA] bg-card p-5 transition-colors hover:border-primary">
+              <Link to="/families-change" className="flex items-center gap-4 rounded-2xl border border-[#E4E2DA] bg-card p-5 transition-colors hover:border-primary">
                 <div className="flex-1">
                   <h2 className="mb-1 text-[1.15rem] font-normal leading-tight text-[#1A1A18]" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>Families Change pledge</h2>
                   <p className="text-[0.95rem] leading-[1.6] text-[#3D3D38]">Make a Families Change pledge with Collabor8 and National Family Mediation.</p>

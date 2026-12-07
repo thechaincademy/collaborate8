@@ -78,7 +78,7 @@ const ResourcesTab = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 + resources.length * 0.1 }}
-            onClick={() => navigate("/families-change/")}
+            onClick={() => navigate("/families-change")}
             className="flex w-full items-center gap-4 rounded-2xl bg-card p-4 text-left"
           >
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted">

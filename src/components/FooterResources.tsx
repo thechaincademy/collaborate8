@@ -25,7 +25,7 @@ const FooterResources = ({ onDark = false }: { onDark?: boolean }) => (
       ))}
       <WebsiteOnly>
         <li>
-          <Link to="/families-change/" className={`inline-flex min-h-6 items-center no-underline ${onDark ? "text-background/70 hover:text-background" : "text-muted-foreground hover:text-foreground"}`}>
+          <Link to="/families-change" className={`inline-flex min-h-6 items-center no-underline ${onDark ? "text-background/70 hover:text-background" : "text-muted-foreground hover:text-foreground"}`}>
             Families Change pledge
           </Link>
         </li>

@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (p: string) => readFileSync(join(root, p), "utf8");
 
-const CANONICAL = "https://collaborate8.com/families-change/";
-const PATH = "/families-change/";
+const CANONICAL = "https://collaborate8.com/families-change";
+const PATH = "/families-change";
 
 describe("Families Change pledge links and sitemap", () => {
   it("lists the trailing-slash URL in the static sitemap", () => {
@@ -18,25 +18,25 @@ describe("Families Change pledge links and sitemap", () => {
 
   it("links from the website footer, hidden inside the app shell", () => {
     const footer = read("src/components/FooterResources.tsx");
-    expect(footer).toContain('to="/families-change/"');
+    expect(footer).toContain('to="/families-change"');
     expect(footer).toContain("Families Change pledge");
     expect(footer).toContain("WebsiteOnly");
     expect(footer).toMatch(/<WebsiteOnly>[\s\S]*families-change\/[\s\S]*<\/WebsiteOnly>/);
 
     const landing = read("src/pages/Landing.tsx");
-    expect(landing).toContain('to="/families-change/"');
+    expect(landing).toContain('to="/families-change"');
     expect(landing).toContain("Families Change pledge");
     expect(landing).toMatch(/<WebsiteOnly>[\s\S]*families-change\/[\s\S]*<\/WebsiteOnly>/);
   });
 
   it("links from the Resources page and the signed-in Resources tab, website only", () => {
     const resources = read("src/pages/ResourcesIndex.tsx");
-    expect(resources).toContain('to="/families-change/"');
+    expect(resources).toContain('to="/families-change"');
     expect(resources).toContain("Families Change pledge");
     expect(resources).toMatch(/<WebsiteOnly>[\s\S]*families-change\/[\s\S]*<\/WebsiteOnly>/);
 
     const tab = read("src/components/dashboard/ResourcesTab.tsx");
-    expect(tab).toContain('navigate("/families-change/")');
+    expect(tab).toContain('navigate("/families-change")');
     expect(tab).toContain("Families Change pledge");
     expect(tab).toMatch(/!inApp && \(/);
   });

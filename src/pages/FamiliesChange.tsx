@@ -149,13 +149,13 @@ const FamiliesChange = () => {
           name="description"
           content="Make a Families Change pledge with Collabor8 and National Family Mediation. Help families navigate separation with better information, understanding and support."
         />
-        <link rel="canonical" href="https://collaborate8.com/families-change/" />
+        <link rel="canonical" href="https://collaborate8.com/families-change" />
         <meta property="og:title" content="Families Change Pledge | Collabor8" />
         <meta
           property="og:description"
           content="Make a Families Change pledge with Collabor8 and National Family Mediation. Help families navigate separation with better information, understanding and support."
         />
-        <meta property="og:url" content="https://collaborate8.com/families-change/" />
+        <meta property="og:url" content="https://collaborate8.com/families-change" />
         <meta property="og:type" content="website" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="Families Change Pledge | Collabor8" />
