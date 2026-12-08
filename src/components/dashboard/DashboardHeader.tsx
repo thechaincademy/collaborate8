@@ -65,8 +65,10 @@ const DashboardHeader = ({ title }: DashboardHeaderProps) => {
       {/* Avatar Dropdown. The mobile app has its own bar, so this menu is website-only. */}
       {!inApp && <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button aria-label="Open user menu" className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card transition-colors hover:bg-accent">
+          <button aria-label="Open user menu" className="-m-1 flex h-12 w-12 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+            <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card transition-colors hover:bg-accent">
             <User className="h-5 w-5 text-foreground" />
+            </span>
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-48">
@@ -100,13 +102,15 @@ const DashboardHeader = ({ title }: DashboardHeaderProps) => {
       {/* Notifications. The mobile app has its own bar, so the bell is website-only. */}
       {!inApp && <Popover open={notificationOpen} onOpenChange={setNotificationOpen} modal>
         <PopoverTrigger asChild>
-          <button aria-label="Open notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card transition-colors hover:bg-accent">
+          <button aria-label="Open notifications" className="relative -m-1 flex h-12 w-12 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+            <span aria-hidden="true" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card transition-colors hover:bg-accent">
             <Bell className="h-5 w-5 text-foreground" />
             {unreadCount > 0 && (
               <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
                 {unreadCount > 9 ? "9+" : unreadCount}
               </span>
             )}
+            </span>
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-80 p-0" role="dialog" aria-modal="true" aria-labelledby="notifications-heading">
