@@ -10,9 +10,8 @@ import { sendTemplateEmail } from "../_shared/transactional-email-templates/send
 const ADMIN_EMAILS = ["jade@collaborate8.com", "rafa@collaborate8.com"];
 const REPLY_TO = "jade@collaborate8.com";
 // Outgoing email is prepared (templates pledge_admin_alert + pledge_confirmation)
-// but disabled until the founders approve the copy, recipients and resource links.
-// Flip to true to enable sends.
-const ENABLE_PLEDGE_EMAILS = false;
+// and enabled on 9 Dec 2026 with Rafa's yes (03:03 Dubai).
+const ENABLE_PLEDGE_EMAILS = true;
 const MAX_FIELD = 300;
 const ALLOWED_ORG_TYPES = ["School", "Academy trust", "Council or family hub", "Charity or community group", "Other"];
 const ALLOWED_PLEDGES = [

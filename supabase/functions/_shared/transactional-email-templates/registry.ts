@@ -14,6 +14,8 @@ import { template as founderWelcomeTemplate } from './founder-welcome.tsx'
 import { template as accountDeletionConfirmTemplate } from './account-deletion-confirm.tsx'
 import { template as safeguardingDslAlertTemplate } from './safeguarding-dsl-alert.tsx'
 import { template as serviceStatusAlertTemplate } from './service-status-alert.tsx'
+import { template as pledgeConfirmationTemplate } from './pledge-confirmation.tsx'
+import { template as pledgeAdminAlertTemplate } from './pledge-admin-alert.tsx'
 
 
 export interface TemplateEntry {
@@ -49,4 +51,6 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'coparent_notification': coparentNotificationTemplate,
   'premium_renewal_reminder': premiumRenewalReminderTemplate,
   'founder_welcome': founderWelcomeTemplate,
+  'pledge_confirmation': pledgeConfirmationTemplate,
+  'pledge_admin_alert': pledgeAdminAlertTemplate,
 }
