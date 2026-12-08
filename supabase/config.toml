@@ -1,4 +1,4 @@
-project_id = "eycpkzbjylzzynkfggis"
+project_id = "byrwtxdalhsmvktuzoya"
 
 [functions.yapily-webhook]
 verify_jwt = false
