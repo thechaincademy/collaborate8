@@ -363,16 +363,16 @@ const routeMeta = [
   },
   {
     "route": "/families-change",
-    "title": "Families Change Pledge | Collabor8",
-    "description": "Make a Families Change pledge with Collabor8 and National Family Mediation. Help families navigate separation with better information, understanding and support.",
+    "title": "Make your pledge | When Families Change | National Family Mediation with Collabor8",
+    "description": "Pledge to share When Families Change guides from National Family Mediation with your school or community.",
     "canonical": "https://collaborate8.com/families-change",
-    "ogTitle": "Families Change Pledge | Collabor8",
-    "ogDescription": "Make a Families Change pledge with Collabor8 and National Family Mediation. Help families navigate separation with better information, understanding and support.",
+    "ogTitle": "Make your pledge | When Families Change | National Family Mediation with Collabor8",
+    "ogDescription": "Pledge to share When Families Change guides from National Family Mediation with your school or community.",
     "ogUrl": "https://collaborate8.com/families-change",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Families Change Pledge | Collabor8",
-    "twitterDescription": "Make a Families Change pledge with Collabor8 and National Family Mediation."
+    "twitterTitle": "Make your pledge | When Families Change | National Family Mediation with Collabor8",
+    "twitterDescription": "Pledge to share When Families Change guides from National Family Mediation with your school or community."
   },
 ] satisfies readonly RouteMeta[];
 
