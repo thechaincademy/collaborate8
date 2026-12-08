@@ -1,4 +1,5 @@
 /**
+ * (Sign-up is now open: signupGate only routes invite codes. Kept for rollback.)
  * Web-only "Request access" wall. The phone app (and the site inside the app's web view) is
  * never gated. On the website, sign-up is open only to a co-parent with an invite code or to
  * someone Rafa or Jade approved (single-use ?access= link). The server enforces the same rule
@@ -15,8 +16,8 @@ export const signupGate = ({ inApp, search }: { inApp: boolean; search: string }
   if (inApp) return "open";
   const q = new URLSearchParams(search);
   if ((q.get("code") ?? "").trim().length >= 6) return "invite";
-  if (isAccessToken(q.get(ACCESS_PARAM))) return "check_link";
-  return "request";
+  // Sign-up is open to everyone (Rafa, 9 Dec 2026). Old approved ?access= links just open sign-up.
+  return "open";
 };
 
 export const isAccessToken = (t: string | null | undefined): t is string => typeof t === "string" && /^[A-Za-z0-9_-]{40,64}$/.test(t);

@@ -152,11 +152,11 @@ describe("web sign-up gate", () => {
   it("never gates the app", () => {
     expect(signupGate({ inApp: true, search: "" })).toBe("open");
   });
-  it("sends invites to the invited flow, links to a check, everyone else to request access", () => {
+  it("sign-up is open: invites go to the invited flow, everyone else straight in", () => {
     expect(signupGate({ inApp: false, search: "?code=ABC234" })).toBe("invite");
-    expect(signupGate({ inApp: false, search: `?access=${tok}` })).toBe("check_link");
-    expect(signupGate({ inApp: false, search: "?access=nope" })).toBe("request");
-    expect(signupGate({ inApp: false, search: "" })).toBe("request");
+    expect(signupGate({ inApp: false, search: `?access=${tok}` })).toBe("open");
+    expect(signupGate({ inApp: false, search: "?access=nope" })).toBe("open");
+    expect(signupGate({ inApp: false, search: "" })).toBe("open");
   });
   it("tags sign-ups with where they came from", () => {
     expect(signupClientMeta(true)).toEqual({ c8_client: "app" });
