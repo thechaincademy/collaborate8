@@ -26,9 +26,9 @@ import sarahHawkins from "@/assets/pledge/sarah-hawkins.webp";
 import trustpilotLogo from "@/assets/pledge/trustpilot-logo.svg";
 import trustpilotStars from "@/assets/pledge/trustpilot-stars.svg";
 
-// Jade's v7 form asks "Which pack will you share?". The submit-pledge function only
-// stores its existing allowed options, so the parent pack maps to "Share the parent pack".
-// The staff pack and the school staff-session bonus have no stored field yet (see report).
+// Jade's v7 form asks "Which pack will you share?". submit-pledge saves that as packChoice
+// (parent, staff or both) and the optional school staff session as staffSession.
+// The parent pack also keeps the older "Share the parent pack" option for existing reports.
 const PACK_OPTIONS = [
   { value: "parent", label: "The parent pack" },
   { value: "staff", label: "The staff pack" },
@@ -171,6 +171,8 @@ const FamiliesChange = () => {
           familiesReach: familiesReach ? Number(familiesReach) : undefined,
           postcode: postcode.trim() || undefined,
           pledgeOptions,
+          packChoice: pack,
+          staffSession,
           consent,
           publicListing,
           website: honeypot,

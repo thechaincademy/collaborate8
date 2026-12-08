@@ -22,6 +22,9 @@ const ALLOWED_PLEDGES = [
   "Brief staff",
 ];
 
+const ALLOWED_PACKS = ["parent", "staff", "both"] as const;
+const PACK_LABELS: Record<string, string> = { parent: "Parent pack", staff: "Staff pack", both: "Parent pack and staff pack" };
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -63,7 +66,12 @@ serve(async (req) => {
     if (!name || !organisation || !EMAIL_RE.test(email)) {
       return json({ error: "Please complete your name, organisation and a valid email address." }, 400);
     }
-    if (!pledgeOptions.length) {
+    // New form (v7): "Which pack will you share?" plus an optional school staff session.
+    // The old form sends neither field and keeps working as before.
+    const packChoice = (ALLOWED_PACKS as readonly string[]).includes(body.packChoice) ? (body.packChoice as string) : null;
+    const staffSessionRequested = body.staffSession === true;
+
+    if (!pledgeOptions.length && !packChoice) {
       return json({ error: "Please select at least one way to support the campaign." }, 400);
     }
     if (!consent) {
@@ -82,6 +90,8 @@ serve(async (req) => {
         postcode,
         pledge_options: pledgeOptions,
         public_listing: publicListing,
+        pack_choice: packChoice,
+        staff_session_requested: staffSessionRequested,
         user_agent: clean(req.headers.get("user-agent"), 400) || null,
       })
       .select("id")
@@ -151,7 +161,7 @@ serve(async (req) => {
           orgType: orgType ?? "-",
           familiesReach: familiesReach ?? "-",
           postcode: postcode ?? "-",
-          pledgeOptions: pledgeOptions.join(" · "),
+          pledgeOptions: [...(packChoice ? [PACK_LABELS[packChoice]] : []), ...pledgeOptions, ...(staffSessionRequested ? ["Wants the free 40-minute staff session"] : [])].join(" · "),
           publicListing: publicListing ? "Yes" : "No",
           submittedAt,
         },
