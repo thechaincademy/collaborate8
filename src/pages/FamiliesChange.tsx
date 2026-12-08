@@ -564,8 +564,7 @@ const FamiliesChange = () => {
                     <li className="flex items-start gap-3">
                       <NumberDot n="1" />
                       <span>
-                        <b>Get your resources.</b> The link to the resources is in the email we
-                        sent you. If you did not receive it, click here to download.
+                        <b>Get your resources.</b> We'll email you the download links shortly.
                       </span>
                     </li>
                     <li className="flex items-start gap-3">

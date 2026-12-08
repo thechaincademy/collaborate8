@@ -1,5 +1,6 @@
 import lawtechukLogo from "@/assets/lawtechuk-logo.png";
 import hackneyLogo from "@/assets/hackney-logo.png";
+import nfmLogo from "@/assets/pledge/nfm-logo.svg";
 
 const TrustedBy = () => {
   const logoClass =
@@ -37,6 +38,14 @@ const TrustedBy = () => {
             <span className="mt-1 text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
               Council
             </span>
+          </div>
+          <div className="flex items-center">
+            <img
+              src={nfmLogo}
+              alt="National Family Mediation"
+              className="grayscale opacity-60 transition-opacity duration-300 hover:opacity-100 h-14 md:h-16 w-auto object-contain"
+              loading="lazy"
+            />
           </div>
         </div>
       </div>
