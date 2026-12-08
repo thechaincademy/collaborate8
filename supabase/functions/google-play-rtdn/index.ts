@@ -6,12 +6,12 @@ import {
   productAllowed, profileExists, saveStoreRow, StoreHttpError, tokenRef,
 } from "../_shared/store-subscription-rule.ts";
 import { cfg } from "../_shared/config.ts";
+import { rtdnAudience } from "./audience.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const log = (m: string, d?: Record<string, unknown>) => console.log(`[GOOGLE-PLAY-RTDN] ${m}${d ? " " + JSON.stringify(d) : ""}`);
 const JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
-const DEFAULT_AUD = "https://eycpkzbjylzzynkfggis.supabase.co/functions/v1/google-play-rtdn";
 
 const TYPES: Record<number, string> = {
   1: "SUBSCRIPTION_RECOVERED", 2: "SUBSCRIPTION_RENEWED", 3: "SUBSCRIPTION_CANCELED", 4: "SUBSCRIPTION_PURCHASED",
@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
   try {
     const { payload } = await jwtVerify(auth.slice(7), JWKS, {
       issuer: ["accounts.google.com", "https://accounts.google.com"],
-      audience: Deno.env.get("GOOGLE_PLAY_RTDN_AUDIENCE") || DEFAULT_AUD,
+      audience: rtdnAudience(Deno.env.get("GOOGLE_PLAY_RTDN_AUDIENCE")),
       algorithms: ["RS256"],
     });
     if (payload.email_verified !== true || String(payload.email ?? "").toLowerCase() !== String(expectedEmail).toLowerCase()) throw new Error("email");
