@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
@@ -6,7 +6,23 @@ import routeMeta from "./src/seo/routeMeta";
 import { routeHeadPlugin } from "./scripts/routeHeadPlugin";
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
+// Production must talk to the London project only. A build that picks up the old
+// project (eycpkzbjylzzynkfggis) sends sign-in and password reset to the wrong database.
+export const LIVE_SUPABASE_REF = "byrwtxdalhsmvktuzoya";
+
+export function assertLiveSupabase(url: string | undefined): void {
+  if (url !== `https://${LIVE_SUPABASE_REF}.supabase.co`) {
+    throw new Error(
+      `VITE_SUPABASE_URL must be https://${LIVE_SUPABASE_REF}.supabase.co for a production build (got ${url ? new URL(url).hostname : "nothing"}).`,
+    );
+  }
+}
+
+export default defineConfig(({ mode, command }) => {
+  if (command === "build" && mode === "production") {
+    assertLiveSupabase(process.env.VITE_SUPABASE_URL ?? loadEnv(mode, process.cwd(), "VITE_").VITE_SUPABASE_URL);
+  }
+  return {
   server: {
     host: "::",
     port: 8080,
@@ -59,4 +75,5 @@ export default defineConfig(({ mode }) => ({
   optimizeDeps: {
     include: ["buffer"],
   },
-}));
+};
+});
