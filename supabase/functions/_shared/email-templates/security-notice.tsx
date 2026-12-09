@@ -8,9 +8,13 @@ import {
   Head,
   Heading,
   Html,
+  Link,
   Preview,
   Text,
 } from 'npm:@react-email/components@0.0.22'
+
+// The reset page on the live site. Never site_url: that is the Supabase project address.
+const RESET_URL = 'https://collaborate8.com/forgot-password'
 
 interface SecurityNoticeEmailProps {
   siteName: string
@@ -32,7 +36,10 @@ export const SecurityNoticeEmail = ({
         <Text style={text}>{message}</Text>
         <Text style={text}>
           If this was you, there's nothing else to do. If it wasn't, reset your
-          password on {siteName}{' '}
+          password on{' '}
+          <Link href={RESET_URL} style={link}>
+            {siteName}
+          </Link>{' '}
           straight away.
         </Text>
       </Container>

@@ -23,12 +23,6 @@ describe("auth email wording", () => {
     expect(src).not.toMatch(/<Link href=\{siteUrl\}/);
   });
 
-  it("security notice names Collabor8 without a link to site_url", () => {
-    const src = read("security-notice.tsx");
-    expect(src).toContain("password on {siteName}");
-    expect(src).not.toMatch(/href=\{`\$\{siteUrl\}/);
-  });
-
   it("magic-link template never links to site_url", () => {
     expect(read("magic-link.tsx")).not.toMatch(/siteUrl/);
   });
@@ -37,5 +31,18 @@ describe("auth email wording", () => {
     for (const f of ["signup.tsx", "invite.tsx", "security-notice.tsx", "magic-link.tsx"]) {
       expect(read(f), f).not.toContain("\u2014");
     }
+  });
+  it("security notice links Collabor8 to the live reset page, never site_url", () => {
+    const src = read("security-notice.tsx");
+    expect(src).toContain("const RESET_URL = 'https://collaborate8.com/forgot-password'");
+    expect(src).toMatch(/<Link href=\{RESET_URL\} style=\{link\}>\s*\{siteName\}/);
+    expect(src).not.toMatch(/\$\{siteUrl\}/);
+  });
+
+  it("email-change shows the old and new addresses once, not as mailto links", () => {
+    const src = read("email-change.tsx");
+    expect(src).not.toContain("mailto:");
+    expect(src).toContain("{oldEmail}");
+    expect(src).toContain("{newEmail}");
   });
 });
