@@ -9,7 +9,6 @@ import {
   Head,
   Heading,
   Html,
-  Link,
   Preview,
   Text,
 } from 'npm:@react-email/components@0.0.22'
@@ -39,11 +38,7 @@ export const SignupEmail = ({
           Thanks for signing up for <strong>{siteName}</strong>!
         </Text>
         <Text style={text}>
-          Please confirm your email address (
-          <Link href={`mailto:${recipient}`} style={link}>
-            {recipient}
-          </Link>
-          ) by clicking the button below:
+          Please confirm your email address ({recipient}) by clicking the button below:
         </Text>
         <Button className="dm-btn" style={button} href={confirmationUrl}>
           Verify Email

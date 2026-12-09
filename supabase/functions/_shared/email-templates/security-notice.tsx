@@ -8,7 +8,6 @@ import {
   Head,
   Heading,
   Html,
-  Link,
   Preview,
   Text,
 } from 'npm:@react-email/components@0.0.22'
@@ -33,10 +32,7 @@ export const SecurityNoticeEmail = ({
         <Text style={text}>{message}</Text>
         <Text style={text}>
           If this was you, there's nothing else to do. If it wasn't, reset your
-          password on{' '}
-          <Link href={`${siteUrl}/forgot-password`} style={link}>
-            {siteName}
-          </Link>{' '}
+          password on {siteName}{' '}
           straight away.
         </Text>
       </Container>
