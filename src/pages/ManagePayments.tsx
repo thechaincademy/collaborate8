@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { format } from "date-fns";
-import { ArrowLeft, ArrowRight, Check, Clock, CreditCard, History, Landmark, Loader2, Pencil, RefreshCw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock, CreditCard, History, Landmark, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import PayingParentSetup from "@/components/dashboard/PayingParentSetup";
+import ReceivingAccountForm from "@/components/payments/ReceivingAccountForm";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
@@ -38,7 +39,7 @@ const ManagePayments = () => {
   const { profile, loading: profileLoading, isManaging, isViewing } = useProfile();
   const { getActivePayment, loading: paymentsLoading } = useRecurringPayments();
   const { cards, fetchCards, cardsLoading } = useStripePayments();
-  const { startOnboarding, checkAccountStatus, checkCoparentReady, loading: onboardingLoading } = useStripeConnect();
+  const { checkAccountStatus, checkCoparentReady } = useStripeConnect();
 
   const [connectStatus, setConnectStatus] = useState("loading");
   const [coparentName, setCoparentName] = useState<string | null>(null);
@@ -83,11 +84,6 @@ const ManagePayments = () => {
       if (connectStatus === "complete" || connectStatus === "pending_capabilities") toast.success("Thanks. Your bank account details are with Stripe.");
     }
   }, [returnedFrom, extraLoading, connectStatus]);
-
-  const goToStripePayoutPage = async () => {
-    const result = await startOnboarding();
-    if (result?.url) window.location.href = result.url;
-  };
 
   const openPortal = async () => {
     setPortalLoading(true);
@@ -181,12 +177,7 @@ const ManagePayments = () => {
           </div>
           {(view === "add" || view === "finish") && <p data-testid="mp-stripe-heads-up" className="mt-3 rounded-xl bg-muted/50 p-3 text-xs leading-relaxed text-foreground">{stripeHeadsUp(user?.email)}</p>}
           {returnedFrom === "refresh" && view !== "done" && <p role="status" className="mt-3 text-sm text-foreground">That Stripe page expired. Tap the button to open a new one.</p>}
-          {copy.button && (
-            <Button className="mt-4 min-h-11 w-full gap-2" variant={view === "done" ? "outline" : "default"} onClick={() => void goToStripePayoutPage()} disabled={onboardingLoading}>
-              {onboardingLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : view === "done" ? <Pencil className="h-4 w-4" /> : <Landmark className="h-4 w-4" />}
-              {copy.button}
-            </Button>
-          )}
+          {copy.button && <ReceivingAccountForm label={copy.button} onFinished={() => void loadReceiver()} />}
         </Card>
 
         <Button variant="ghost" className="min-h-11 w-full gap-2" onClick={() => navigate("/payment-history")}><History className="h-4 w-4" />Payment history</Button>
