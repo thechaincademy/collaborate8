@@ -14,6 +14,7 @@ import { useRecurringPayments } from "@/hooks/useRecurringPayments";
 import { useStripeConnect, useStripePayments } from "@/hooks/useStripe";
 import { maintenanceRoleGate, resolveConnectStatus } from "@/lib/maintenanceOnboarding";
 import { getUpcomingDueDate } from "@/lib/nextDueDate";
+import { managePaymentsBackPath } from "@/lib/screenBack";
 import {
   RECEIVER_COPY,
   everyLabel,
@@ -111,9 +112,9 @@ const ManagePayments = () => {
 
   const header = (
     <>
-      <button type="button" onClick={() => navigate("/settings")} className="mb-6 flex min-h-11 items-center gap-2 text-sm text-muted-foreground">
+      <button type="button" onClick={() => navigate(managePaymentsBackPath)} className="mb-6 flex min-h-11 items-center gap-2 text-sm text-muted-foreground" aria-label="Back to dashboard">
         <ArrowLeft className="h-4 w-4" />
-        Back to Settings
+        Back to dashboard
       </button>
       <h1 className="text-2xl font-bold text-foreground">Manage payments</h1>
     </>
