@@ -50,13 +50,13 @@ export const receiverPayoutView = (connectStatus: string): ReceiverPayoutView =>
 export const RECEIVER_COPY: Record<ReceiverPayoutView, { title: string; body: string; button: string | null }> = {
   add: {
     title: "Add the bank account you want to be paid into",
-    body: "You add it on Stripe's secure page, which takes about two minutes. Collabor8 doesn't store your bank details. Stripe holds them.",
+    body: "You add it in the form here. Collabor8 doesn't store your bank details. Stripe holds them.",
     button: "Add bank account",
   },
   finish: {
     title: "Finish adding your bank account",
-    body: "You started but haven't finished on Stripe. Pick up where you left off. Your co-parent can't set up payments until this is done.",
-    button: "Continue on Stripe",
+    body: "You started but haven't finished. Your co-parent can't set up payments until this is done.",
+    button: "Continue",
   },
   checking: {
     title: "Stripe is checking your details",
@@ -80,7 +80,7 @@ export const payerBlockMessage = (hasCoparent: boolean, ready: CoparentReady): s
 };
 
 export const payerReviewNote = (choice: PaymentChoice, email?: string | null): string =>
-  `${choice === "bank" ? "Stripe will ask for your bank details to set up the Direct Debit." : "Stripe will ask for your card details."} ${email ? `We'll use ${email}, so Stripe won't ask for your email.` : "Stripe won't ask for your email."} Collabor8 doesn't store your ${choice === "bank" ? "bank" : "card"} details.`;
+  `${choice === "bank" ? "Stripe will ask for your bank details to set up the Direct Debit." : "Stripe will ask for your card details."} ${email ? `We'll use ${email}, so Stripe won't ask for your email.` : "Stripe won't ask for your email."} You won't be asked to log in to Stripe. Collabor8 doesn't store your ${choice === "bank" ? "bank" : "card"} details.`;
 
 /** Return params Stripe adds when sending a parent back to Manage payments. */
 export const stripeReturnState = (search: string): "return" | "refresh" | "cancelled" | null => {
@@ -92,8 +92,12 @@ export const stripeReturnState = (search: string): "return" | "refresh" | "cance
 };
 
 /**
- * Stripe's own first screen asks every parent for an email address and a mobile number, whatever we send it.
- * Say so before they go, and say which email to use, so it doesn't feel like a different account.
+ * What the in-app Stripe form still asks for. Name and email are sent when Collabor8 has them.
+ * Stripe still requires date of birth, address, its terms, and the bank account.
  */
 export const stripeHeadsUp = (email?: string | null): string =>
-  `Stripe's first screen asks for your email and mobile number${email ? `. Use ${email}` : ""}. They keep your payout account safe. Collabor8 doesn't see or keep your mobile number.`;
+  `Stripe asks for your date of birth, address and bank account${email ? `, and already has ${email} from Collabor8` : ""}. It may also ask for your own mobile number. You are not asked to log in to Stripe, or for a code sent to Collabor8. Collabor8 doesn't see or store your bank details.`;
+
+/** Shown only when an existing Express payout account cannot drop Stripe's login. */
+export const EXPRESS_ACCOUNT_CHANGE_NOTE =
+  "This payout account was created with Stripe's Express login, and that login cannot be removed from it. Changing the bank account on it opens Stripe. The account stays open. A new payout setup does not ask you to log in to Stripe.";

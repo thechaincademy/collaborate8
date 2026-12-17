@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigate } from "react-router-dom";
 import DashboardHeader from "./DashboardHeader";
 import PayingParentSetup from "./PayingParentSetup";
+import ReceivingAccountForm from "@/components/payments/ReceivingAccountForm";
 import { useRecurringPayments } from "@/hooks/useRecurringPayments";
 import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/hooks/useAuth";
@@ -31,7 +32,7 @@ const MaintenanceTab = () => {
   const { payments: paymentHistory, fetchPayments } = usePayments();
   const { cards, cardsLoading, fetchCards } = useStripePayments();
   const { user } = useAuth();
-  const { checkAccountStatus, startOnboarding, checkCoparentReady } = useStripeConnect();
+  const { checkAccountStatus, checkCoparentReady } = useStripeConnect();
   const [coparentReady, setCoparentReady] = useState<CoparentReady>(null);
   const [connectStatus, setConnectStatus] = useState<string>("loading");
   const [coparentArrangement, setCoparentArrangement] = useState<any>(null);
@@ -125,11 +126,6 @@ const MaintenanceTab = () => {
   const isStripe = displayArrangement?.provider === "stripe";
   const subscriptionStatus = isStripe ? "active" : displayArrangement?.is_active ? "active" : "inactive";
   const isContentLoading = loading || profileLoading || cardsLoading || coparentArrangementLoading || connectStatus === "loading";
-
-  const handleConnectOnboarding = async () => {
-    const result = await startOnboarding();
-    if (result?.url) window.location.href = result.url;
-  };
 
   const statusLabel = {
     active: { text: "Active", className: "text-emerald-500" },
@@ -357,10 +353,10 @@ const MaintenanceTab = () => {
                   <p className="mt-2 text-xs">{stripeHeadsUp(user?.email)}</p>
                 </div>
               </div>
-              <Button onClick={handleConnectOnboarding} className="w-full gap-2" size="lg">
-                <CreditCard className="h-5 w-5" />
-                {RECEIVER_COPY[receiverPayoutView(connectStatus)].button}
-              </Button>
+              <ReceivingAccountForm
+                label={RECEIVER_COPY[receiverPayoutView(connectStatus)].button ?? "Add bank account"}
+                onFinished={() => { void checkAccountStatus().then((s) => setConnectStatus(s?.status ?? "not_created")); }}
+              />
             </div>
           )}
 

@@ -4,11 +4,15 @@ import {
   NOT_CREATED_REPLY,
   STRIPE_V2_API_VERSION,
   checkStatusReply,
-  createAccountReply,
+  embeddedOnboardingReply,
+  embeddedOnboardingSessionParams,
   existingAccountAction,
+  hostedExpressOnboardingReply,
   isLegacyV1Account,
   onboardingStatus,
   payoutStatusFromAccount,
+  requiresStripeUserLogin,
+  stripeLoginCannotBeDisabled,
   v2OnboardingLinkBody,
   storedCheckStatusReply,
   v2RecipientAccountBody,
@@ -17,11 +21,17 @@ import { isMissingStripeAccountError } from "../supabase/functions/_shared/strip
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-describe("stripe-connect reply contract (mobile builds 31 to 34)", () => {
-  test("create-account replies with exactly { url, accountId }", () => {
-    const r = createAccountReply("https://connect.stripe.com/setup/e/acct_x/abc", "acct_x");
-    expect(Object.keys(r).sort()).toEqual(["accountId", "url"]);
-    expect(r).toEqual({ url: "https://connect.stripe.com/setup/e/acct_x/abc", accountId: "acct_x" });
+describe("stripe-connect reply contract", () => {
+  test("a new payout account replies with an in-app session and no hosted link", () => {
+    const r = embeddedOnboardingReply("acct_x", "cas_secret", "pk_test_123");
+    expect(Object.keys(r).sort()).toEqual(["accountId", "clientSecret", "publishableKey"]);
+    expect(r).toEqual({ accountId: "acct_x", clientSecret: "cas_secret", publishableKey: "pk_test_123" });
+    expect(r).not.toHaveProperty("url");
+  });
+
+  test("an Express account that already submitted details still returns a hosted link", () => {
+    const r = hostedExpressOnboardingReply("https://connect.stripe.com/setup/e/acct_x/abc", "acct_x");
+    expect(r).toEqual({ url: "https://connect.stripe.com/setup/e/acct_x/abc", accountId: "acct_x", stripeLoginRequired: true });
   });
 
   test("check-status with no account replies with exactly { status: 'not_created' }", () => {
@@ -48,7 +58,8 @@ describe("stripe-connect reply contract (mobile builds 31 to 34)", () => {
     const src = read("supabase/functions/stripe-connect/index.ts");
     expect(src).toContain('action === "create-account"');
     expect(src).toContain('action === "check-status"');
-    expect(src).toContain("JSON.stringify(createAccountReply(onboardingUrl, accountId))");
+    expect(src).toContain("JSON.stringify(reply)");
+    expect(src).toContain("hostedExpressOnboardingReply(onboardingUrl, accountId)");
     expect(src).toContain("JSON.stringify(checkStatusReply(newStatus, status))");
     expect(src).toContain("JSON.stringify(NOT_CREATED_REPLY)");
     // The mobile builds still get /profile?stripe-return=true: the addresses moved into the shared rules
@@ -63,12 +74,33 @@ describe("stripe-connect reply contract (mobile builds 31 to 34)", () => {
 describe("Accounts v2 recipient account", () => {
   const body = v2RecipientAccountBody("parent@example.com", { collabor8_user_id: "u1" });
 
-  test("UK individual, GBP, recipient configuration with transfers, Stripe-hosted Express dashboard", () => {
+  test("UK individual, GBP, recipient configuration, no Stripe dashboard, platform collects requirements", () => {
     expect(body.identity).toEqual({ country: "gb", entity_type: "individual" });
     expect(body.defaults.currency).toBe("gbp");
-    expect(body.dashboard).toBe("express");
+    expect(body.dashboard).toBe("none");
+    expect(body.defaults.responsibilities).toEqual({ fees_collector: "application", losses_collector: "application" });
+    expect(body.defaults.responsibilities).not.toHaveProperty("requirements_collector");
     expect(body.configuration).toEqual({ recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } } });
     expect(body.metadata).toEqual({ collabor8_user_id: "u1" });
+  });
+
+  test("known name and email are prefilled and bank details are not", () => {
+    const named = v2RecipientAccountBody("parent@example.com", {}, { givenName: "Ada", surname: "Lovelace" });
+    expect(named.identity.individual).toEqual({ email: "parent@example.com", given_name: "Ada", surname: "Lovelace" });
+    const json = JSON.stringify(named);
+    for (const k of ["account_number", "sort_code", "routing_number", "date_of_birth", "phone"]) expect(json).not.toContain(k);
+  });
+
+  test("embedded onboarding collects the bank account and turns Stripe login off", () => {
+    expect(embeddedOnboardingSessionParams("acct_z")).toEqual({
+      account: "acct_z",
+      components: {
+        account_onboarding: {
+          enabled: true,
+          features: { external_account_collection: true, disable_stripe_user_authentication: true },
+        },
+      },
+    });
   });
 
   test("Collabor8 sends no bank or identity details (Stripe collects them)", () => {
@@ -89,6 +121,8 @@ describe("Accounts v2 recipient account", () => {
     const src = read("supabase/functions/_shared/stripe-adapter.ts");
     expect(src).toContain('"/v2/core/accounts"');
     expect(src).toContain('"/v2/core/account_links"');
+    expect(src).toContain("accountSessions.create");
+    expect(src).toContain("embeddedOnboardingSessionParams");
     expect(src).toContain('"Stripe-Version": STRIPE_V2_API_VERSION');
     expect(src).not.toContain("accounts.create(");
     expect(STRIPE_V2_API_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.[a-z]+$/);
@@ -124,10 +158,43 @@ describe("status reads for v1 and v2 accounts", () => {
 
 describe("pressing Set up payouts again", () => {
   test("missing account (for example a live id under the sandbox key) gets a new one", () => expect(existingAccountAction(null)).toBe("missing"));
-  test("v2 account still onboarding is reused, not duplicated", () =>
-    expect(existingAccountAction({ id: "a", type: "none", details_submitted: false, charges_enabled: false, payouts_enabled: false })).toBe("reuse"));
+  test("v2 account with no Stripe login is reused, not duplicated", () =>
+    expect(existingAccountAction({
+      id: "a",
+      type: "none",
+      details_submitted: false,
+      charges_enabled: false,
+      payouts_enabled: false,
+      controller: { requirement_collection: "application", stripe_dashboard: { type: "none" } },
+    })).toBe("reuse"));
+  test("unfinished Express v2 account is replaced and the old Stripe account is not closed here", () => {
+    const account = {
+      id: "a",
+      type: "none" as const,
+      details_submitted: false,
+      charges_enabled: false,
+      payouts_enabled: false,
+      controller: { requirement_collection: "stripe", stripe_dashboard: { type: "express" } },
+    };
+    expect(requiresStripeUserLogin(account)).toBe(true);
+    expect(existingAccountAction(account)).toBe("replace");
+  });
+  test("Express account that already submitted details is kept", () =>
+    expect(existingAccountAction({
+      id: "a",
+      type: "none",
+      details_submitted: true,
+      charges_enabled: false,
+      payouts_enabled: true,
+      capabilities: { transfers: "active" },
+      controller: { requirement_collection: "stripe", stripe_dashboard: { type: "express" } },
+    })).toBe("reuse"));
   test("unfinished v1 account is replaced with a v2 account", () =>
     expect(existingAccountAction({ id: "a", type: "express", business_type: "individual", details_submitted: false, charges_enabled: false, payouts_enabled: false })).toBe("replace"));
+  test("a Stripe error about the login opt-out is recognised and other errors are not", () => {
+    expect(stripeLoginCannotBeDisabled({ message: "disable_stripe_user_authentication is not allowed" })).toBe(true);
+    expect(stripeLoginCannotBeDisabled({ message: "No such account" })).toBe(false);
+  });
   test("working v1 account is kept", () =>
     expect(existingAccountAction({ id: "a", type: "express", business_type: "individual", details_submitted: true, charges_enabled: true, payouts_enabled: true })).toBe("reuse"));
   test("rejected account is replaced", () =>

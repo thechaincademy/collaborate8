@@ -18,7 +18,7 @@ const Profile = () => {
   const { profile, loading } = useProfile();
   const { signOut } = useAuth();
   const { cards, fetchCards, setupCard, cardsLoading, loading: stripeLoading } = useStripePayments();
-  const { checkAccountStatus, startOnboarding, loading: connectLoading } = useStripeConnect();
+  const { checkAccountStatus } = useStripeConnect();
   const [connectStatus, setConnectStatus] = useState<string>("loading");
   const [inviteEmail, setInviteEmail] = useState("");
   const [sendingInvite, setSendingInvite] = useState(false);
@@ -69,10 +69,7 @@ const Profile = () => {
     if (result?.url) window.location.href = result.url;
   };
 
-  const handleConnectOnboarding = async () => {
-    const result = await startOnboarding();
-    if (result?.url) window.location.href = result.url;
-  };
+  const handleConnectOnboarding = () => navigate("/manage-payments");
 
   const inviteCode = profile?.invite_code ?? "";
 
@@ -264,7 +261,7 @@ const Profile = () => {
                         size="sm"
                         onClick={item.action}
                         className="ml-2 h-7 text-xs"
-                        disabled={stripeLoading || connectLoading}
+                        disabled={stripeLoading}
                       >
                         {item.actionLabel || "Go"}
                       </Button>

@@ -15,6 +15,23 @@ export function checkoutPaymentMethodTypes(choice: PaymentChoice): ("card" | "ba
   return choice === "bank" ? ["bacs_debit"] : ["card"];
 }
 
+/**
+ * Hide Stripe Link on this Checkout Session only. Link asks the customer to confirm
+ * with a code, and that code can go to the phone on the Collabor8 Stripe account when
+ * the email matches it. The Dashboard payment method settings are left as they are.
+ */
+export function checkoutWalletOptions(): { link: { display: "never" } } {
+  return { link: { display: "never" } };
+}
+
+/** The Stripe customer this parent already owns. Never the first customer that merely shares an email. */
+export function ownedStripeCustomerId(
+  userId: string,
+  customers: { id: string; metadata?: { collabor8_user_id?: string } | null }[],
+): string | null {
+  return customers.find((customer) => customer.metadata?.collabor8_user_id === userId)?.id ?? null;
+}
+
 /** Stripe refuses a payment method that is not switched on for the account. */
 export function isBankPaymentUnavailableError(error: unknown): boolean {
   const e = (error ?? {}) as { message?: string; param?: string; code?: string };

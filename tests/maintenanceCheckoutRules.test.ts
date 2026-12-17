@@ -5,6 +5,8 @@ import {
   START_DATE_WINDOW,
   checkoutPaymentMethodTypes,
   checkoutReturnUrls,
+  checkoutWalletOptions,
+  ownedStripeCustomerId,
   coparentReadyReply,
   delayedStartSubscriptionData,
   isBankPaymentUnavailableError,
@@ -157,11 +159,29 @@ describe("function wiring", () => {
     expect(subs).toContain('["active", "trialing"].includes(subscription.status)');
   });
 
+  test("maintenance Checkout hides Link without changing the Dashboard payment method settings", () => {
+    expect(checkoutWalletOptions()).toEqual({ link: { display: "never" } });
+    const subs = read("supabase/functions/stripe-subscriptions/index.ts");
+    const adapter = read("supabase/functions/_shared/stripe-adapter.ts");
+    expect(subs).toContain("wallet_options: checkoutWalletOptions()");
+    expect(adapter).toContain("wallet_options: checkoutWalletOptions()");
+    expect(subs).not.toContain("payment_method_configuration");
+  });
+
+  test("a payer is matched to their own Stripe customer, not the first customer with the same email", () => {
+    const platform = { id: "cus_platform", metadata: {} };
+    const parent = { id: "cus_parent", metadata: { collabor8_user_id: "user-1" } };
+    expect(ownedStripeCustomerId("user-1", [platform, parent])).toBe("cus_parent");
+    expect(ownedStripeCustomerId("user-1", [platform])).toBeNull();
+    expect(ownedStripeCustomerId("user-2", [parent])).toBeNull();
+  });
+
   test("stripe-connect adds coparent-status and the web return addresses, reply contract untouched", () => {
     const src = read("supabase/functions/stripe-connect/index.ts");
     expect(src).toContain('action === "coparent-status"');
     expect(src).toContain("onboardingReturnUrls(origin, body.returnTo)");
-    expect(src).toContain("createAccountReply(onboardingUrl, accountId)");
+    expect(src).toContain("hostedExpressOnboardingReply(onboardingUrl, accountId)");
+    expect(src).toContain("createEmbeddedOnboarding");
     // Name for prefill is read but never written to a log line.
     expect(src).not.toMatch(/logStep\([^)]*(first_name|last_name|givenName|surname)/);
   });

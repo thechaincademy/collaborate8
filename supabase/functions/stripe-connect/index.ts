@@ -5,11 +5,13 @@ import { StripePayoutProvider } from "../_shared/stripe-adapter.ts";
 import {
   NOT_CREATED_REPLY,
   checkStatusReply,
-  createAccountReply,
   existingAccountAction,
+  hostedExpressOnboardingReply,
   isLegacyV1Account,
   onboardingStatus,
+  requiresStripeUserLogin,
   storedCheckStatusReply,
+  stripeLoginCannotBeDisabled,
   type V1AccountView,
 } from "../_shared/stripe-connect-rules.ts";
 import { isMissingStripeAccountError } from "../_shared/stripe-errors.ts";
@@ -43,9 +45,10 @@ serve(async (req) => {
     logStep("Action received", { action, userId: user.id });
 
     // ── Create connected account for receiver ──
-    // Reply contract (mobile builds 31 to 34): { url, accountId }.
+    // New accounts: { accountId, clientSecret, publishableKey } for the in-app bank form.
+    // An Express account that already submitted details: { url, accountId, stripeLoginRequired: true }.
     if (action === "create-account") {
-      // First and last name go to Stripe so its page does not ask for them again. Never logged.
+      // First and last name go to Stripe so its form does not ask for them again. Never logged.
       const { data: nameRow } = await supabase.from("profiles").select("first_name, last_name").eq("id", user.id).maybeSingle();
       const person = { givenName: nameRow?.first_name ?? null, surname: nameRow?.last_name ?? null };
       const { data: existing } = await supabase
@@ -55,40 +58,47 @@ serve(async (req) => {
         .eq("provider", "stripe")
         .maybeSingle();
 
+      const createNew = () => payoutProvider.createConnectedAccount(user.email!, { collabor8_user_id: user.id }, person);
+      const pointAt = async (id: string, rowId: string) => {
+        await supabase
+          .from("connected_accounts")
+          .update({
+            provider_account_id: id,
+            onboarding_status: "pending",
+            payouts_enabled: false,
+            charges_enabled: false,
+          })
+          .eq("id", rowId);
+      };
+
       let accountId: string;
-      let legacyV1 = false;
+      let view: V1AccountView | null = null;
+      let replaced = false;
 
       if (existing) {
-        const existingAccount = await payoutProvider.getAccountOrNull(existing.provider_account_id);
-        const decision = existingAccountAction(existingAccount as unknown as V1AccountView | null);
+        view = (await payoutProvider.getAccountOrNull(existing.provider_account_id)) as unknown as V1AccountView | null;
+        const decision = existingAccountAction(view);
 
-        if (decision === "reuse") {
+        if (decision === "reuse" && view) {
           accountId = existing.provider_account_id;
-          legacyV1 = isLegacyV1Account(existingAccount as unknown as V1AccountView);
-          logStep("Existing connected account found", { accountId, legacyV1 });
+          logStep("Existing connected account found", { accountId, stripeLogin: requiresStripeUserLogin(view) });
         } else {
-          accountId = await payoutProvider.createConnectedAccount(user.email!, { collabor8_user_id: user.id }, person);
-
-          await supabase
-            .from("connected_accounts")
-            .update({
-              provider_account_id: accountId,
-              onboarding_status: "pending",
-              payouts_enabled: false,
-              charges_enabled: false,
-            })
-            .eq("id", existing.id);
-
-          logStep("Replaced account with a new Accounts v2 recipient account", {
-            previousAccountId: existing.provider_account_id,
+          const previousAccountId = existing.provider_account_id;
+          accountId = await createNew();
+          replaced = true;
+          view = null;
+          await pointAt(accountId, existing.id);
+          // The previous Stripe account stays open. It is not closed or deleted.
+          logStep("Started a new payout account and left the previous Stripe account open", {
+            previousAccountId,
             accountId,
             reason: decision,
           });
         }
       } else {
-        accountId = await payoutProvider.createConnectedAccount(user.email!, { collabor8_user_id: user.id }, person);
+        accountId = await createNew();
+        replaced = true;
         logStep("Created Accounts v2 recipient account", { accountId });
-
         await supabase.from("connected_accounts").insert({
           user_id: user.id,
           provider: "stripe",
@@ -97,18 +107,47 @@ serve(async (req) => {
         });
       }
 
-      // Stripe-hosted onboarding: Stripe collects identity and bank details, we never see them.
-      // The website sends returnTo "manage-payments" so Stripe returns to a screen that shows the result.
-      // The mobile apps send nothing and keep the old return addresses.
-      const origin = allowedOrigin(req);
-      const back = onboardingReturnUrls(origin, body.returnTo);
-      const onboardingUrl = await payoutProvider.createOnboardingLink(accountId, back.refresh, back.return, legacyV1);
+      const hostedExpress = !!view && requiresStripeUserLogin(view) && !!view.details_submitted;
+      const hostedReply = async (account: V1AccountView) => {
+        const origin = allowedOrigin(req);
+        const back = onboardingReturnUrls(origin, body.returnTo);
+        const onboardingUrl = await payoutProvider.createOnboardingLink(
+          accountId,
+          back.refresh,
+          back.return,
+          isLegacyV1Account(account),
+        );
+        logStep("Hosted link for an Express account that already submitted details", { accountId });
+        return new Response(JSON.stringify(hostedExpressOnboardingReply(onboardingUrl, accountId)), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      };
 
-      logStep("Onboarding link created", { accountId });
+      if (hostedExpress && view) return await hostedReply(view);
 
-      return new Response(JSON.stringify(createAccountReply(onboardingUrl, accountId)), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      try {
+        const reply = await payoutProvider.createEmbeddedOnboarding(accountId);
+        logStep("Embedded onboarding session created", { accountId });
+        return new Response(JSON.stringify(reply), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      } catch (sessionError) {
+        // A stored Express account can omit dashboard fields on the read, then refuse the login opt-out.
+        if (!stripeLoginCannotBeDisabled(sessionError)) throw sessionError;
+        if (view?.details_submitted) return await hostedReply(view);
+        if (replaced || !existing) throw sessionError;
+        const previousAccountId = accountId;
+        accountId = await createNew();
+        await pointAt(accountId, existing.id);
+        logStep("Embedded session refused the Stripe login opt-out. Started a new account and left the previous one open", {
+          previousAccountId,
+          accountId,
+        });
+        const reply = await payoutProvider.createEmbeddedOnboarding(accountId);
+        return new Response(JSON.stringify(reply), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
 
     // ── Is the linked co-parent ready to be paid? ──

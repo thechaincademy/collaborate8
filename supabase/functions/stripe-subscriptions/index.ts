@@ -14,6 +14,7 @@ import {
   BANK_PAYMENT_UNAVAILABLE_REPLY,
   checkoutPaymentMethodTypes,
   checkoutReturnUrls,
+  checkoutWalletOptions,
   delayedStartSubscriptionData,
   isBankPaymentUnavailableError,
   maintenanceStartSchedule,
@@ -234,6 +235,7 @@ serve(async (req) => {
           mode: "subscription",
           customer: customerId,
           payment_method_types: checkoutPaymentMethodTypes(paymentChoice),
+          wallet_options: checkoutWalletOptions(),
           line_items: [{ price: priceId, quantity: 1 }],
           subscription_data: {
             // Delay the first charge to the start date. Stripe Checkout then shows

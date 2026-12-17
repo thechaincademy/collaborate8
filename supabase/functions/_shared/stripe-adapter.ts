@@ -10,8 +10,11 @@ import type {
   ConnectedAccountInfo,
 } from "./payment-interfaces.ts";
 import { cfg } from "./config.ts";
+import { checkoutWalletOptions, ownedStripeCustomerId } from "./maintenance-checkout-rules.ts";
 import {
   STRIPE_V2_API_VERSION,
+  embeddedOnboardingReply,
+  embeddedOnboardingSessionParams,
   payoutStatusFromAccount,
   v2OnboardingLinkBody,
   v2RecipientAccountBody,
@@ -46,8 +49,22 @@ function toIsoFromUnixTimestamp(primary?: number | null, fallback?: number | nul
 export class StripePaymentMethodProvider implements PaymentMethodProvider {
   async getOrCreateCustomer(userId: string, email: string): Promise<string> {
     const stripe = getStripe();
-    const existing = await stripe.customers.list({ email, limit: 1 });
-    if (existing.data.length > 0) return existing.data[0].id;
+    const safeUserId = /^[0-9a-f-]{36}$/i.test(userId) ? userId : "";
+    if (safeUserId) {
+      try {
+        const found = await stripe.customers.search({
+          query: `metadata['collabor8_user_id']:'${safeUserId}'`,
+          limit: 1,
+        });
+        const owned = ownedStripeCustomerId(userId, found.data);
+        if (owned) return owned;
+      } catch {
+        // Search can be unavailable. The email list below still refuses a customer owned by someone else.
+      }
+    }
+    const listed = await stripe.customers.list({ email, limit: 100 });
+    const owned = ownedStripeCustomerId(userId, listed.data);
+    if (owned) return owned;
     const customer = await stripe.customers.create({
       email,
       metadata: { collabor8_user_id: userId },
@@ -61,6 +78,7 @@ export class StripePaymentMethodProvider implements PaymentMethodProvider {
       customer: customerId,
       mode: "setup",
       payment_method_types: ["card"],
+      wallet_options: checkoutWalletOptions(),
       success_url: successUrl,
       cancel_url: cancelUrl,
     });
@@ -235,6 +253,22 @@ export class StripePayoutProvider implements PayoutProvider {
       stripeV2("/v2/core/account_links", v2OnboardingLinkBody(accountId, refreshUrl, returnUrl)),
     );
     return link.url;
+  }
+
+  /**
+   * In-app onboarding. Stripe shows the bank account and any identity fields it still
+   * requires. It does not ask the parent to log in to Stripe.
+   */
+  async createEmbeddedOnboarding(accountId: string): Promise<{ accountId: string; clientSecret: string; publishableKey: string }> {
+    const publishableKey = cfg("STRIPE_PUBLISHABLE_KEY");
+    if (!publishableKey || !/^pk_(test|live)_/.test(publishableKey)) {
+      throw new Error("STRIPE_PUBLISHABLE_KEY not configured");
+    }
+    const stripe = getStripe();
+    const session = await tryStripe("STRIPE-ADAPTER", "accountSessions.create", () =>
+      stripe.accountSessions.create(embeddedOnboardingSessionParams(accountId) as Stripe.AccountSessionCreateParams),
+    );
+    return embeddedOnboardingReply(accountId, session.client_secret, publishableKey);
   }
 
   /** Works for v1 and v2 accounts (v2 accounts read back through /v1/accounts). */
