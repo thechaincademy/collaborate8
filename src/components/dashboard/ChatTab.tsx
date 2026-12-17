@@ -22,12 +22,20 @@ import {
   ConversationToolSuggestionCard,
   ConversationEmailStep,
   useConversationToolModal,
+  refreshPremiumAccess,
 } from "./ConversationToolPromo";
 
 import ConversationQuestionnaire from "./ConversationQuestionnaire";
 import DocumentsTab from "./DocumentsTab";
 import { PremiumPaywall, usePremiumGate } from "./PremiumGate";
 import { mergeChatMessages, pendingMessageDelivery } from "@/lib/chatMessages";
+import { CALM_CHECK_GAVE_UP_COPY, calmCheckBusyCopy, displayBusyCountdown, runCalmCheck, startOrKeepBusyDeadline, type CalmBusyDeadline, type CalmBusyDisplay } from "@/lib/calmCheck";
+import { applyFamilyBroadcast, familyMessageTopic, isMissingMessageFeed, type FamilyBroadcast } from "@/lib/familyMessageChannel";
+import { hideSenderReadAt } from "@/lib/safeguarding/logic";
+import { downloadRecord } from "@/lib/safeguarding/downloadRecord";
+import { notifyIfPaused } from "@/lib/safeguarding/pausedError";
+import { useSafeguarding } from "@/hooks/useSafeguarding";
+import { SafetyToolsBanner } from "@/components/safeguarding/SafetyToolsBanner";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -96,8 +104,8 @@ const useCompactChat = () => {
 
 const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "documents" } = {}) => {
   const inApp = useIsInApp();
-  // Browser: leave room for the bottom menu. App: only the bottom safe area.
-  const chatHeight = inApp ? "h-[calc(100vh-env(safe-area-inset-bottom)-1.5rem)] supports-[height:100dvh]:h-[calc(100dvh-env(safe-area-inset-bottom)-1.5rem)]" : "h-[calc(100vh-6rem-env(safe-area-inset-bottom))] supports-[height:100dvh]:h-[calc(100dvh-6rem-env(safe-area-inset-bottom))]";
+  // The dashboard scrollport already ends above the tab bar (or the in-app safe area).
+  const chatHeight = "h-full min-h-0";
   // Small screens (short or very narrow): header scrolls away, list keeps a readable height.
   const compact = useCompactChat();
   const [aiInfoOpen, setAiInfoOpen] = useState(false);
@@ -106,6 +114,7 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
   const { profile, loading: profileLoading } = useProfile();
   const coparentId = profile?.coparent_id ?? null;
   const premium = usePremiumGate();
+  const safety = useSafeguarding();
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,6 +127,9 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
   const [draft, setDraft] = useState("");
   const [intercept, setIntercept] = useState<{ draft: string; suggestion: string } | null>(null);
   const [rewriting, setRewriting] = useState(false);
+  const [calmDeadline, setCalmDeadline] = useState<CalmBusyDeadline>(null);
+  const [calmDisplay, setCalmDisplay] = useState<CalmBusyDisplay | null>(null);
+  const calmAbortRef = useRef<AbortController | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const interceptHeadingRef = useRef<HTMLHeadingElement>(null);
   const focusTextareaRef = useRef(false);
@@ -128,7 +140,7 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
   const attachInputRef = useRef<HTMLInputElement>(null);
 
   const handleAttach = async (file: File) => {
-    if (!user || !coparentId || attaching) return;
+    if (!user || !coparentId || attaching || safety.paused) return;
     if (!(await premium.requireAccess())) return;
     if (file.size > 10 * 1024 * 1024) {
       toast.error("Files must be under 10MB");
@@ -148,11 +160,11 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
     const { data, error } = await supabase
       .from("messages")
       .insert({ sender_id: user.id, recipient_id: coparentId, body, attachment_path: path, attachment_name: file.name })
-      .select()
+      .select("id, sender_id, recipient_id, body, created_at, attachment_path, attachment_name, pending_first_message_id")
       .single();
     setAttaching(false);
     if (error) {
-      toast.error("Could not send that attachment");
+      if (!notifyIfPaused(error)) toast.error("Could not send that attachment");
       return;
     }
     if (draft.trim()) setDraft("");
@@ -191,6 +203,10 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
 
   const handleDownload = async () => {
     if (!user || !coparentId) return;
+    if (safety.enabled) {
+      await downloadRecord();
+      return;
+    }
     const [{ data: cp }, { data: exp }] = await Promise.all([
       supabase.from("profiles").select("first_name, last_name").eq("id", coparentId).maybeSingle(),
       supabase.from("expense_requests").select("description, amount, status, created_at, kind").eq("kind", "split_request").in("status", ["agreed", "rejected"]).order("created_at"),
@@ -251,6 +267,7 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
           toast.error("We could not confirm your payment yet. Please try again in a moment.");
           return;
         }
+        void refreshPremiumAccess();
         void track("payment_completed", { product: "conversation_tool" });
         toast.success("Payment confirmed - let's get started.");
         setEmailStepOpen(true);
@@ -312,7 +329,7 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
     (async () => {
       const { data, error } = await supabase.from("messages")
         .insert(pendingMessageDelivery(user.id, coparentId, pendingMessage))
-        .select().single();
+        .select("id, sender_id, recipient_id, body, created_at, attachment_path, attachment_name, pending_first_message_id").single();
       if (error) { deliveryInFlight.current = null; return; }
       if (data) setMessages(prev => mergeChatMessages(prev, [data as Message]));
       const { error: completionError } = await supabase
@@ -386,32 +403,54 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
     }
     let active = true;
     const pairKey = `${user.id}:${coparentId}`;
+    const me = user.id;
+    const other = coparentId;
     let resubscribing = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let authSub: { unsubscribe: () => void } | null = null;
+    let poll: ReturnType<typeof setInterval> | null = null;
+    const pairFilter =
+      `and(sender_id.eq.${me},recipient_id.eq.${other}),and(sender_id.eq.${other},recipient_id.eq.${me})`;
+    const inPair = (sender: string, recipient: string) =>
+      (sender === me && recipient === other) || (sender === other && recipient === me);
 
     let fetchVersion = 0;
+    let readLegacy = false;
     const fetchMessages = async () => {
       const version = ++fetchVersion;
-      const { data, error } = await supabase
-        .from("messages")
-        .select("*")
-        .or(
-          `and(sender_id.eq.${user.id},recipient_id.eq.${coparentId}),and(sender_id.eq.${coparentId},recipient_id.eq.${user.id})`,
-        )
-        .order("created_at", { ascending: true })
-        .limit(200);
+      const readTable = async (table: "messages" | "messages_caller") =>
+        supabase.from(table as "messages").select("*").or(pairFilter).order("created_at", { ascending: true }).limit(200);
+      let result = await readTable(readLegacy ? "messages" : "messages_caller");
+      if (!readLegacy && isMissingMessageFeed(result.error)) {
+        readLegacy = true;
+        result = await readTable("messages");
+      }
+      const { data, error } = result;
       if (active && version === fetchVersion) {
         if (error) {
           // Keep any rows already shown; only an empty list shows the retry line.
           setLoadState((prev) => (prev === "ok" && loadedPairRef.current === pairKey ? prev : "error"));
         } else {
           loadedPairRef.current = pairKey;
-          setMessages(prev => mergeChatMessages(prev, (data ?? []) as Message[]));
+          setMessages(prev => mergeChatMessages(prev, ((data ?? []) as Message[]).map((row) => hideSenderReadAt(row, me))));
           setLoadState("ok");
         }
         setLoading(false);
       }
     };
     fetchMessagesRef.current = () => { if (active) { setLoading(true); void fetchMessages(); } };
+    const refreshMessages = () => { if (active) void fetchMessages(); };
+    const onVisible = () => { if (document.visibilityState === "visible") refreshMessages(); };
+    const onStatus = (status: string) => {
+      if (!active || resubscribing) return;
+      if (status === "SUBSCRIBED") void fetchMessages();
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        resubscribing = true;
+        void fetchMessages();
+        setTimeout(() => { if (active) setChannelGen((g) => g + 1); }, 2000);
+      }
+    };
+
     // Only reset the list when the account or co-parent actually changes,
     // not on token refreshes or channel resubscribes.
     if (loadedPairRef.current !== pairKey) {
@@ -420,56 +459,64 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
       setLoadState("loading");
       setLoading(true);
     }
-    void fetchMessages();
 
-    const channel = supabase
-      .channel(`messages:${user.id}:${Math.random().toString(36).slice(2)}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages" },
-        (payload) => {
-          const m = payload.new as Message;
-          if (
-            (m.sender_id === user.id && m.recipient_id === coparentId) ||
-            (m.sender_id === coparentId && m.recipient_id === user.id)
-          ) {
-            if (active) setMessages(prev => mergeChatMessages(prev, [m]));
-          }
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "messages" },
-        (payload) => {
-          const m = payload.new as Message;
-          if (active) setMessages((prev) => prev.map((p) => (p.id === m.id ? { ...p, read_at: m.read_at } : p)));
-        },
-      )
-      .subscribe(status => {
-        // Close the gap between the initial query and a ready subscription.
-        if (!active || resubscribing) return;
-        if (status === "SUBSCRIBED") void fetchMessages();
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-          // Refetch now, then rebuild the subscription.
-          resubscribing = true;
-          void fetchMessages();
-          setTimeout(() => { if (active) setChannelGen((g) => g + 1); }, 2000);
-        }
-      });
-    const refreshMessages = () => { if (active) void fetchMessages(); };
-    const onVisible = () => { if (document.visibilityState === "visible") refreshMessages(); };
+    const start = async () => {
+      const probe = await supabase.rpc("sg_caller_family_topic" as never);
+      if (!active) return;
+      const probeError = (probe as { error: { code?: string; message?: string } | null }).error;
+      readLegacy = isMissingMessageFeed(probeError);
+      void fetchMessages();
+
+      if (readLegacy) {
+        channel = supabase
+          .channel(`messages:${me}:${Math.random().toString(36).slice(2)}`)
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (payload) => {
+            const m = payload.new as Message;
+            if (inPair(m.sender_id, m.recipient_id) && active) {
+              setMessages(prev => mergeChatMessages(prev, [hideSenderReadAt(m, me)]));
+            }
+          })
+          .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, (payload) => {
+            const m = payload.new as Message;
+            if (active) setMessages((prev) => prev.map((p) => (p.id === m.id && p.sender_id !== me ? { ...p, read_at: m.read_at } : p)));
+          })
+          .subscribe(onStatus);
+        return;
+      }
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!active) return;
+      const token = sessionData.session?.access_token;
+      if (token) await supabase.realtime.setAuth(token);
+      authSub = supabase.auth.onAuthStateChange((event, session) => {
+        const next = session?.access_token;
+        if (!next || !active) return;
+        if (event === "TOKEN_REFRESHED" || event === "SIGNED_IN") void supabase.realtime.setAuth(next);
+      }).data.subscription;
+      channel = supabase
+        .channel(familyMessageTopic(me, other), { config: { private: true } })
+        .on("broadcast", { event: "message" }, (message) => {
+          const row = (message.payload ?? {}) as FamilyBroadcast;
+          if (!row.sender_id || !row.recipient_id || !inPair(row.sender_id, row.recipient_id) || !active) return;
+          setMessages((prev) => applyFamilyBroadcast(prev, row, me));
+        })
+        .subscribe(onStatus);
+    };
+    void start();
+
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", refreshMessages);
     window.addEventListener("c8-profile-refresh", refreshMessages);
-    const poll = setInterval(refreshMessages, 10000);
+    poll = setInterval(refreshMessages, 10000);
 
     return () => {
       active = false;
-      clearInterval(poll);
+      if (poll) clearInterval(poll);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", refreshMessages);
       window.removeEventListener("c8-profile-refresh", refreshMessages);
-      supabase.removeChannel(channel);
+      authSub?.unsubscribe();
+      if (channel) supabase.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, coparentId, channelGen]);
@@ -556,7 +603,7 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
     });
     setSending(false);
     if (error) {
-      toast.error("Could not send message");
+      if (!notifyIfPaused(error)) toast.error("Could not send message");
       return;
     }
     void track("chat_message_sent", { used_suggestion: opts?.usedSuggestion ?? false, rewritten: !!opts?.original });
@@ -564,36 +611,72 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
     setIntercept(null);
   };
 
+  useEffect(() => {
+    if (calmDeadline === null) {
+      setCalmDisplay(null);
+      return;
+    }
+    const tick = () => setCalmDisplay(displayBusyCountdown(calmDeadline, Date.now()));
+    tick();
+    const t = window.setInterval(tick, 250);
+    return () => window.clearInterval(t);
+  }, [calmDeadline]);
+
+  useEffect(() => () => {
+    calmAbortRef.current?.abort();
+  }, []);
+
   const handleSendClick = async () => {
     const text = draft.trim();
-    if (!text || sending) return;
-    if (rewriting) return;
+    if (!text || sending || safety.paused) return;
+    // A second tap while the check is running sends the original and cancels the wait.
+    if (calmAbortRef.current) {
+      calmAbortRef.current.abort();
+      calmAbortRef.current = null;
+      setCalmDeadline(null);
+      setRewriting(false);
+      await insertMessage(text);
+      return;
+    }
     if (!premium.loading && !premium.hasAccess) {
       await insertMessage(text);
       return;
     }
+    const ac = new AbortController();
+    calmAbortRef.current = ac;
     setRewriting(true);
-    let suggestion = "";
     try {
-      const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000));
-      const result = await Promise.race([
-        supabase.functions.invoke("chat-rewrite", { body: { draft: text, mode: "send" } }),
-        timeout,
-      ]);
-      if (result && !result.error) {
-        const d = result.data as { needs_rewrite?: boolean; rewrite?: string | null } | null;
-        const rw = d?.rewrite?.trim() || "";
-        if (d?.needs_rewrite === true && rw && rw !== text) suggestion = rw;
+      const result = await runCalmCheck({
+        invoke: (body) => supabase.functions.invoke("chat-rewrite", { body }),
+        draft: text,
+        signal: ac.signal,
+        onWaiting: (eta) => setCalmDeadline((prev) => startOrKeepBusyDeadline(prev, eta, Date.now())),
+      });
+      if (ac.signal.aborted || calmAbortRef.current !== ac) return;
+      setCalmDeadline(null);
+      if (result.kind === "suggestion") {
+        if (draft.trim() === text) setIntercept({ draft: text, suggestion: result.rewrite });
+        return;
+      }
+      if (result.kind === "pass") {
+        await insertMessage(text);
+        return;
+      }
+      if (result.kind === "premium_required") {
+        premium.setPaywallOpen(true);
+        return;
+      }
+      if (result.kind === "gave_up") {
+        toast.message(CALM_CHECK_GAVE_UP_COPY);
       }
     } catch {
-      suggestion = "";
+      if (!ac.signal.aborted) toast.message(CALM_CHECK_GAVE_UP_COPY);
     } finally {
-      setRewriting(false);
-    }
-    if (suggestion) {
-      setIntercept({ draft: text, suggestion });
-    } else {
-      await insertMessage(text);
+      if (calmAbortRef.current === ac) {
+        calmAbortRef.current = null;
+        setRewriting(false);
+        setCalmDeadline(null);
+      }
     }
   };
 
@@ -658,7 +741,7 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
   if (!coparentId) {
     return (
 
-      <div className="mx-auto flex w-full max-w-md md:max-w-3xl lg:max-w-5xl flex-col px-6 pt-12 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex w-full max-w-md md:max-w-3xl lg:max-w-5xl flex-col px-6 pt-12 pb-[calc(3rem+env(safe-area-inset-bottom))]">
         <DashboardHeader title="Financial Chat" />
         <p className="-mt-6 mb-4 text-sm text-muted-foreground">{SUBHEADING}</p>
         {sectionTabs}
@@ -751,7 +834,7 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
               Send an invitation
             </Button>
             {showUnconnectedSuggestion && (
-              <div className="w-full text-left">
+              <div data-testid="unconnected-unlock-card" className="mb-4 w-full scroll-mb-[calc(7rem+env(safe-area-inset-bottom))] text-left">
                 <ConversationToolSuggestionCard onOpen={openTool} />
               </div>
             )}
@@ -997,11 +1080,6 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
                         minute: "2-digit",
                         hour12: false,
                       })}
-                      {mine && (
-                        <span className={cn("ml-1.5 font-medium", m.read_at ? "text-primary-ink" : "")}>
-                          · {m.read_at ? "Read" : "Delivered - unread"}
-                        </span>
-                      )}
                     </p>
                   </div>
                 </motion.div>
@@ -1012,6 +1090,12 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
         {showNoReplySuggestion && <ConversationToolSuggestionCard onOpen={openTool} />}
       </div>
 
+      {safety.enabled && safety.paused ? <SafetyToolsBanner safety={safety} /> : <>
+      {calmDisplay ? (
+        <p className="pb-2 text-sm text-muted-foreground" role="status" aria-live="polite">
+          {calmCheckBusyCopy(calmDisplay)} You can still send your original message.
+        </p>
+      ) : null}
       <div className={cn("flex shrink-0 items-end gap-2", compact ? "pb-3" : "pb-4")}>
         <input
           ref={attachInputRef}
@@ -1056,13 +1140,13 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
         />
         <Button
           onClick={handleSendClick}
-          disabled={!draft.trim() || sending || rewriting}
+          disabled={!draft.trim() || sending}
           size="icon"
-          aria-label={rewriting ? "Checking your message" : "Send message"}
+          aria-label={rewriting ? "Send original message" : "Send message"}
           aria-busy={rewriting}
           className="h-12 w-12 shrink-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          {rewriting || sending ? (
+          {sending ? (
             <Loader2 className="h-5 w-5 animate-spin" />
           ) : (
             <Send className="h-5 w-5" />
@@ -1088,8 +1172,9 @@ const ChatTab = ({ initialSection = "chat" }: { initialSection?: "chat" | "docum
           </div>
         </div>
       )}
-      <PremiumPaywall open={premium.paywallOpen} onOpenChange={premium.setPaywallOpen} />
+      </>}
       </>)}
+      <PremiumPaywall open={premium.paywallOpen} onOpenChange={premium.setPaywallOpen} />
     </div>
   );
 };

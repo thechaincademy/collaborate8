@@ -25,33 +25,36 @@ export interface SubscriptionInfo {
   nextPaymentDate: string;
 }
 
+export const PAYOUT_SETUP_FAILED = "Payout setup couldn't start. Please try again later.";
+
+export interface PayoutOnboarding {
+  accountId: string;
+  clientSecret?: string;
+  publishableKey?: string;
+  url?: string;
+  stripeLoginRequired?: boolean;
+}
+
 export const useStripeConnect = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
 
-  /** Start Stripe Connect onboarding for receiver */
-  const startOnboarding = async () => {
+  /** Start payout setup. New accounts return an in-app Stripe session. Finished Express accounts return a hosted link. */
+  const startOnboarding = async (): Promise<PayoutOnboarding | null> => {
     if (!user) return null;
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("stripe-connect", {
-        body: { action: "create-account" },
+        body: { action: "create-account", returnTo: "manage-payments" },
       });
-      if (error) {
-        const ctx: any = (error as any).context;
-        let serverMsg: string | undefined;
-        try {
-          if (ctx?.json) serverMsg = (await ctx.json())?.error;
-          else if (ctx?.text) serverMsg = JSON.parse(await ctx.text())?.error;
-        } catch {}
-        throw new Error(serverMsg || error.message || "Failed to start onboarding");
-      }
-      if (data?.error) throw new Error(data.error);
-      if (!data?.url) throw new Error("No onboarding URL returned by Stripe");
-      return data as { url: string; accountId: string };
-    } catch (e: any) {
-      console.error("[startOnboarding]", e);
-      toast.error(e?.message || "Failed to start onboarding");
+      const embedded = typeof data?.clientSecret === "string" && typeof data?.publishableKey === "string";
+      const hosted = data?.stripeLoginRequired === true && typeof data?.url === "string";
+      if (error || data?.error || (!embedded && !hosted)) throw new Error("payout_setup_failed");
+      return data as PayoutOnboarding;
+    } catch {
+      // Stripe's own error text stays in the server log. Parents only see one plain line.
+      console.warn("[startOnboarding] payout setup failed");
+      toast.error(PAYOUT_SETUP_FAILED);
       return null;
     } finally {
       setLoading(false);
@@ -72,7 +75,24 @@ export const useStripeConnect = () => {
     }
   };
 
-  return { loading, startOnboarding, checkAccountStatus };
+  /**
+   * Can the linked co-parent be paid yet? { linked, ready }, or null when the function is older than this
+   * screen or the call fails. null means unknown, so the payer is never blocked by a missing answer.
+   */
+  const checkCoparentReady = async (): Promise<{ linked: boolean; ready: boolean } | null> => {
+    if (!user) return null;
+    try {
+      const { data, error } = await supabase.functions.invoke("stripe-connect", {
+        body: { action: "coparent-status" },
+      });
+      if (error || typeof data?.ready !== "boolean" || typeof data?.linked !== "boolean") return null;
+      return { linked: data.linked, ready: data.ready };
+    } catch {
+      return null;
+    }
+  };
+
+  return { loading, startOnboarding, checkAccountStatus, checkCoparentReady };
 };
 
 export const useStripePayments = () => {
@@ -80,6 +100,8 @@ export const useStripePayments = () => {
   const [loading, setLoading] = useState(false);
   const [cardsLoading, setCardsLoading] = useState(true);
   const [cards, setCards] = useState<CardInfo[]>([]);
+  /** Error code from the last failed checkout start, for example BANK_PAYMENTS_UNAVAILABLE. */
+  const [checkoutErrorCode, setCheckoutErrorCode] = useState<string | null>(null);
 
   /** Redirect to Stripe Checkout to add a card */
   const setupCard = async (returnToMaintenance = false) => {
@@ -129,9 +151,14 @@ export const useStripePayments = () => {
     receiverId: string;
     startDate?: string;
     returnToMaintenance?: boolean;
+    /** card (default) or bank (Direct Debit). Older functions ignore it and use card. */
+    paymentMethod?: "card" | "bank";
+    /** "manage-payments" sends a cancelled Checkout back to Manage payments. */
+    returnTo?: "manage-payments";
   }) => {
     if (!user) return null;
     setLoading(true);
+    setCheckoutErrorCode(null);
     try {
       const { data, error } = await supabase.functions.invoke("stripe-subscriptions", {
         body: {
@@ -142,10 +169,13 @@ export const useStripePayments = () => {
       if (error) {
         const ctx: any = (error as any).context;
         let serverMsg: string | undefined;
+        let serverCode: string | undefined;
         try {
-          if (ctx?.json) serverMsg = (await ctx.json())?.error;
-          else if (ctx?.text) serverMsg = JSON.parse(await ctx.text())?.error;
+          const body = ctx?.json ? await ctx.json() : ctx?.text ? JSON.parse(await ctx.text()) : null;
+          serverMsg = body?.error;
+          serverCode = body?.code;
         } catch {}
+        setCheckoutErrorCode(serverCode ?? null);
         throw new Error(serverMsg || error.message || "Failed to start checkout");
       }
       if (data?.error) throw new Error(data.error);
@@ -255,6 +285,7 @@ export const useStripePayments = () => {
     loading,
     cardsLoading,
     cards,
+    checkoutErrorCode,
     setupCard,
     fetchCards,
     createSubscription,

@@ -5,6 +5,7 @@ import { getBufferAnalytics } from "../_shared/buffer-analytics.ts";
 import { getYouTubeAnalytics } from "../_shared/youtube-analytics.ts";
 import { getClarityAnalytics } from "../_shared/clarity-analytics.ts";
 import { getGoogleAnalytics } from "../_shared/google-analytics.ts";
+import { storedToken } from "../_shared/analytics-connections.ts";
 
 const ALLOWED_EMAILS = ["rafa@collaborate8.com", "jade@collaborate8.com"];
 const DAY = 24 * 60 * 60 * 1000;
@@ -44,10 +45,12 @@ Deno.serve(async (req) => {
   if (!isAdmin || !ALLOWED_EMAILS.includes(email)) return json({ error: "Forbidden" }, 403);
 
   try {
-    const socialResult = getBufferAnalytics();
-    const youtubeResult = getYouTubeAnalytics();
-    const clarityResult = getClarityAnalytics();
-    const googleResult = getGoogleAnalytics(admin).catch((e) => ({ connected: false, error: (e as Error).message }));
+    // Tokens connected from /admin/setup come first; env secrets are the fallback.
+    const socialResult = storedToken(admin, "buffer").then((t) => getBufferAnalytics(t));
+    const clarityResult = storedToken(admin, "clarity").then((t) => getClarityAnalytics(t));
+    const googleResult = getGoogleAnalytics(admin).catch((e) => ({ connected: false, error: (e as Error).message })) as Promise<Record<string, unknown>>;
+    // YouTube comes from the Google sign-in when it has the YouTube scope, else from YOUTUBE_API_KEY.
+    const youtubeResult = googleResult.then((g) => (g?.youtube as Awaited<ReturnType<typeof getYouTubeAnalytics>> | null | undefined) ?? getYouTubeAnalytics());
     const now = Date.now();
     const since7 = new Date(now - 7 * DAY).toISOString();
     const since30 = new Date(now - 30 * DAY).toISOString();
@@ -212,16 +215,14 @@ Deno.serve(async (req) => {
     const realIds = new Set(users.map((u) => u.id));
     const realCount = users.length;
     const pct = (n: number) => Math.round((n / Math.max(1, realCount)) * 1000) / 10;
-    const [{ data: ca }, { data: rp }, { data: cba }] = await Promise.all([
+    const [{ data: ca }, { data: rp }] = await Promise.all([
       admin.from("connected_accounts").select("user_id, charges_enabled, onboarding_status"),
       admin.from("recurring_payments").select("user_id, is_active, updated_at"),
-      admin.from("coparent_bank_accounts").select("user_id"),
     ]);
-    const connectSet = new Set<string>(), recurSet = new Set<string>(), bankSet = new Set<string>();
+    const connectSet = new Set<string>(), recurSet = new Set<string>();
     for (const r of ca ?? []) if (realIds.has(r.user_id) && (r.charges_enabled === true || r.onboarding_status === "complete")) connectSet.add(r.user_id);
     for (const r of rp ?? []) if (realIds.has(r.user_id)) recurSet.add(r.user_id);
-    for (const r of cba ?? []) if (realIds.has(r.user_id)) bankSet.add(r.user_id);
-    const setupSet = new Set<string>([...connectSet, ...recurSet, ...bankSet]);
+    const setupSet = new Set<string>([...connectSet, ...recurSet]);
 
     const { data: ctaFull } = await admin.from("conversation_tool_access")
       .select("user_id, subscription_status, cancel_at_period_end, current_period_end, created_at");
@@ -288,7 +289,7 @@ Deno.serve(async (req) => {
       social: (await socialResult).social,
       youtube: await youtubeResult,
       clarity: await clarityResult,
-      google: await googleResult,
+      google: await googleResult.then(({ youtube: _yt, ...g }) => g),
       exclusions: {
         by_reason: byReason,
         total_excluded: totalExcluded,
@@ -303,7 +304,7 @@ Deno.serve(async (req) => {
         pct_of_real_users: pct(setupSet.size),
         stripe_connect_onboarded: connectSet.size,
         recurring_payment_users: recurSet.size,
-        bank_details_users: bankSet.size,
+        bank_details_users: 0,
       },
       upgrades: { premium_active: premActive.size, all_time: premAll.size, pct_of_real_users: pct(premAll.size) },
       churn: {

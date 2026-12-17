@@ -9,6 +9,18 @@ import type {
   RecurringAgreement,
   ConnectedAccountInfo,
 } from "./payment-interfaces.ts";
+import { cfg } from "./config.ts";
+import { checkoutWalletOptions, ownedStripeCustomerId } from "./maintenance-checkout-rules.ts";
+import {
+  STRIPE_V2_API_VERSION,
+  embeddedOnboardingReply,
+  embeddedOnboardingSessionParams,
+  payoutStatusFromAccount,
+  v2OnboardingLinkBody,
+  v2RecipientAccountBody,
+  type RecipientPerson,
+  type V1AccountView,
+} from "./stripe-connect-rules.ts";
 
 async function tryStripe<T>(scope: string, step: string, fn: () => Promise<T>): Promise<T> {
   try {
@@ -20,7 +32,7 @@ async function tryStripe<T>(scope: string, step: string, fn: () => Promise<T>): 
 }
 
 function getStripe(): Stripe {
-  const key = Deno.env.get("STRIPE_SECRET_KEY");
+  const key = cfg("STRIPE_SECRET_KEY");
   if (!key) throw new Error("STRIPE_SECRET_KEY not configured");
   return new Stripe(key, { apiVersion: "2025-08-27.basil" });
 }
@@ -37,8 +49,22 @@ function toIsoFromUnixTimestamp(primary?: number | null, fallback?: number | nul
 export class StripePaymentMethodProvider implements PaymentMethodProvider {
   async getOrCreateCustomer(userId: string, email: string): Promise<string> {
     const stripe = getStripe();
-    const existing = await stripe.customers.list({ email, limit: 1 });
-    if (existing.data.length > 0) return existing.data[0].id;
+    const safeUserId = /^[0-9a-f-]{36}$/i.test(userId) ? userId : "";
+    if (safeUserId) {
+      try {
+        const found = await stripe.customers.search({
+          query: `metadata['collabor8_user_id']:'${safeUserId}'`,
+          limit: 1,
+        });
+        const owned = ownedStripeCustomerId(userId, found.data);
+        if (owned) return owned;
+      } catch {
+        // Search can be unavailable. The email list below still refuses a customer owned by someone else.
+      }
+    }
+    const listed = await stripe.customers.list({ email, limit: 100 });
+    const owned = ownedStripeCustomerId(userId, listed.data);
+    if (owned) return owned;
     const customer = await stripe.customers.create({
       email,
       metadata: { collabor8_user_id: userId },
@@ -52,6 +78,7 @@ export class StripePaymentMethodProvider implements PaymentMethodProvider {
       customer: customerId,
       mode: "setup",
       payment_method_types: ["card"],
+      wallet_options: checkoutWalletOptions(),
       success_url: successUrl,
       cancel_url: cancelUrl,
     });
@@ -97,7 +124,8 @@ export class StripeRecurringProvider implements RecurringPaymentProvider {
       payment_settings: {
         save_default_payment_method: "on_subscription",
       },
-      expand: ["latest_invoice.payment_intent"],
+      // basil removed invoice.payment_intent, so expanding it errors; the payment is on invoice.payments.
+      expand: ["latest_invoice"],
     };
 
     if (paymentMethods.data[0]?.id) {
@@ -151,84 +179,119 @@ export class StripeRecurringProvider implements RecurringPaymentProvider {
 }
 
 // ─── Payout Provider (Connect) ──────────────────────────────
+// New receivers get an Accounts v2 account (recipient configuration, Stripe-hosted onboarding,
+// Stripe keeps the bank details). Older Accounts v1 accounts stay readable through /v1/accounts.
+
+/** Error thrown for /v2 failures, shaped like a Stripe SDK error so logStripeError keeps the detail. */
+class StripeV2Error extends Error {
+  type?: string;
+  code?: string;
+  statusCode?: number;
+  requestId?: string;
+  param?: string;
+  constructor(message: string, init: { type?: string; code?: string; statusCode?: number; requestId?: string; param?: string }) {
+    super(message);
+    this.name = "StripeV2Error";
+    Object.assign(this, init);
+  }
+}
+
+async function stripeV2<T>(path: string, body: unknown): Promise<T> {
+  const key = cfg("STRIPE_SECRET_KEY");
+  if (!key) throw new Error("STRIPE_SECRET_KEY not configured");
+  const res = await fetch(`https://api.stripe.com${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Stripe-Version": STRIPE_V2_API_VERSION,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = (json as any)?.error ?? {};
+    const invalid = Array.isArray(err.invalid_fields) ? err.invalid_fields.map((f: any) => f?.field).join(",") : undefined;
+    throw new StripeV2Error(String(err.message ?? `Stripe ${path} failed`), {
+      type: err.type,
+      code: err.code,
+      statusCode: res.status,
+      requestId: res.headers.get("request-id") ?? undefined,
+      param: invalid,
+    });
+  }
+  return json as T;
+}
+
 export class StripePayoutProvider implements PayoutProvider {
-  async createConnectedAccount(email: string, metadata?: Record<string, string>): Promise<string> {
-    const stripe = getStripe();
-
-    // Check if we're in test mode (test keys start with sk_test_)
-    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY") || "";
-    const isTestMode = stripeKey.startsWith("sk_test_");
-
-    const accountParams: Stripe.AccountCreateParams = {
-      type: "express",
-      business_type: "individual",
-      email,
-      country: "GB",
-      capabilities: {
-        card_payments: { requested: true },
-        transfers: { requested: true },
-      },
-      business_profile: {
-        mcc: "5734",
-        url: "https://collabor8.lovable.app",
-        product_description: "Receiving child maintenance payments via Collabor8",
-      },
-      metadata: metadata || {},
-    };
-
-    // In test mode, pre-fill individual details with test tokens to bypass identity verification
-    if (isTestMode) {
-      accountParams.individual = {
-        first_name: "Test",
-        last_name: "User",
-        dob: { day: 1, month: 1, year: 1901 },
-        address: {
-          line1: "address_full_match",
-          city: "London",
-          postal_code: "EC1Y 8SY",
-          country: "GB",
-        },
-        verification: {
-          document: {
-            front: "file_identity_document_success",
-          },
-        },
-      };
-    }
-
-    const account = await tryStripe("STRIPE-ADAPTER", "accounts.create", () =>
-      stripe.accounts.create(accountParams),
+  /** POST /v2/core/accounts: UK individual, recipient configuration, GBP. Returns the acct_ id. */
+  async createConnectedAccount(email: string, metadata?: Record<string, string>, person?: RecipientPerson): Promise<string> {
+    const account = await tryStripe<{ id: string }>("STRIPE-ADAPTER", "v2.core.accounts.create", () =>
+      stripeV2("/v2/core/accounts", v2RecipientAccountBody(email, metadata || {}, person)),
     );
     return account.id;
   }
 
-  async createOnboardingLink(accountId: string, refreshUrl: string, returnUrl: string): Promise<string> {
-    const stripe = getStripe();
-    const link = await tryStripe("STRIPE-ADAPTER", "accountLinks.create", () =>
-      stripe.accountLinks.create({
-        account: accountId,
-        refresh_url: refreshUrl,
-        return_url: returnUrl,
-        type: "account_onboarding",
-      }),
+  /**
+   * Stripe-hosted onboarding link. v2 accounts use /v2/core/account_links; older v1
+   * accounts keep using /v1/account_links.
+   */
+  async createOnboardingLink(accountId: string, refreshUrl: string, returnUrl: string, legacyV1 = false): Promise<string> {
+    if (legacyV1) {
+      const stripe = getStripe();
+      const link = await tryStripe<Stripe.AccountLink>("STRIPE-ADAPTER", "accountLinks.create", () =>
+        stripe.accountLinks.create({
+          account: accountId,
+          refresh_url: refreshUrl,
+          return_url: returnUrl,
+          type: "account_onboarding",
+        }),
+      );
+      return link.url;
+    }
+    const link = await tryStripe<{ url: string }>("STRIPE-ADAPTER", "v2.core.account_links.create", () =>
+      stripeV2("/v2/core/account_links", v2OnboardingLinkBody(accountId, refreshUrl, returnUrl)),
     );
     return link.url;
   }
 
+  /**
+   * In-app onboarding. Stripe shows the bank account and any identity fields it still
+   * requires. It does not ask the parent to log in to Stripe.
+   */
+  async createEmbeddedOnboarding(accountId: string): Promise<{ accountId: string; clientSecret: string; publishableKey: string }> {
+    const publishableKey = cfg("STRIPE_PUBLISHABLE_KEY");
+    if (!publishableKey || !/^pk_(test|live)_/.test(publishableKey)) {
+      throw new Error("STRIPE_PUBLISHABLE_KEY not configured");
+    }
+    const stripe = getStripe();
+    const session = await tryStripe("STRIPE-ADAPTER", "accountSessions.create", () =>
+      stripe.accountSessions.create(embeddedOnboardingSessionParams(accountId) as Stripe.AccountSessionCreateParams),
+    );
+    return embeddedOnboardingReply(accountId, session.client_secret, publishableKey);
+  }
+
+  /** Works for v1 and v2 accounts (v2 accounts read back through /v1/accounts). */
   async getAccountStatus(accountId: string): Promise<ConnectedAccountInfo> {
     const stripe = getStripe();
     const account = await stripe.accounts.retrieve(accountId);
-    return {
-      accountId: account.id,
-      onboardingComplete: account.details_submitted || false,
-      payoutsEnabled: account.payouts_enabled || false,
-      chargesEnabled: account.charges_enabled || false,
-    };
+    return payoutStatusFromAccount(account as unknown as V1AccountView);
   }
 
   async getAccount(accountId: string): Promise<Stripe.Account> {
     const stripe = getStripe();
     return await stripe.accounts.retrieve(accountId);
+  }
+
+  /** Like getAccount, but null when the id doesn't exist under this key (for example a live id on sandbox). */
+  async getAccountOrNull(accountId: string): Promise<Stripe.Account | null> {
+    try {
+      return await this.getAccount(accountId);
+    } catch (e) {
+      const err = e as any;
+      if (err?.code === "resource_missing" || err?.code === "account_invalid" || err?.statusCode === 404) return null;
+      throw e;
+    }
   }
 
   async createTransfer(params: {

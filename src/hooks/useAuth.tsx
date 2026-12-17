@@ -2,7 +2,10 @@ import { getAttribution } from "@/lib/attribution";
 import { useState, useEffect, createContext, useContext } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { clearProfileCache } from "@/hooks/useProfile";
+import { confirmRedirect } from "@/lib/authRedirect";
 import { supabase } from "@/integrations/supabase/client";
+import { isInApp } from "@/lib/inApp";
+import { signupClientMeta } from "@/lib/accessWall";
 
 interface AuthContextType {
   user: User | null;
@@ -55,8 +58,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       email,
       password,
       options: {
-        emailRedirectTo: "https://collaborate8.com/dashboard",
-        data: { ...getAttribution(), ...metadata },
+        emailRedirectTo: confirmRedirect(),
+        data: { ...getAttribution(), ...signupClientMeta(isInApp()), ...metadata },
       },
     });
     return { error, needsConfirmation: !error && !!data.user && !data.session };

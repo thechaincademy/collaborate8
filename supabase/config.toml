@@ -57,6 +57,15 @@ verify_jwt = false
 [functions.founder-welcome-email]
 verify_jwt = false
 
+[functions.safeguarding-health]
+verify_jwt = false
+
+[functions.safeguarding-alert]
+verify_jwt = false
+
+[functions.record-pdf]
+verify_jwt = true
+
 [functions.request-account-deletion]
 verify_jwt = false
 
@@ -70,6 +79,24 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.google-play-rtdn]
+verify_jwt = false
+
+[functions.weekly-admin-report]
+verify_jwt = false
+
+[functions.admin-system-health]
+# Admin JWT or the pg_cron monitor key is checked inside the function.
+verify_jwt = false
+
+[functions.admin-connections]
+# Admin JWT is checked inside the function.
+verify_jwt = false
+
+[functions.admin-config]
+# Admin JWT is checked inside the function.
+verify_jwt = false
+
+[functions.request-access]
 verify_jwt = false
 
 [functions.submit-pledge]

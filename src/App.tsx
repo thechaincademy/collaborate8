@@ -10,16 +10,30 @@ import { AuthProvider } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import CookieConsent from "@/components/CookieConsent";
 import { sendGa4PageView } from "@/lib/ga4";
-import { isAdminPath, optOutLoadedTrackers } from "@/lib/internalTraffic";
+import { isStaffPath, optOutLoadedTrackers } from "@/lib/internalTraffic";
+import { isSafeguardingPath, useSafeguardingRecording } from "@/lib/safeguarding/recordingPrivacy";
 import { useEffect } from "react";
 import { MotionConfig } from "framer-motion";
 
+const SafeguardingPathMask = () => {
+  useSafeguardingRecording();
+  return null;
+};
+
+/** Masks the viewport on safeguarding routes. The hook only runs while this is mounted. */
+const SafeguardingRecording = () => {
+  const location = useLocation();
+  if (!isSafeguardingPath(location.pathname)) return null;
+  return <SafeguardingPathMask />;
+};
+
 /** Sends one GA4 page_view per route change (deduped inside sendGa4PageView). */
+
 const Ga4PageTracker = () => {
   const location = useLocation();
   useEffect(() => {
     // Admin pages are internal: opt out any tracker already on the page.
-    if (isAdminPath(location.pathname)) optOutLoadedTrackers();
+    if (isStaffPath(location.pathname)) optOutLoadedTrackers();
     return sendGa4PageView();
   }, [location.pathname, location.search]);
   return null;
@@ -36,6 +50,7 @@ import PostSignupOnboarding from "./pages/PostSignupOnboarding";
 import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
+import ManagePayments from "./pages/ManagePayments";
 import NotificationSettings from "./pages/NotificationSettings";
 
 import EditRecurringPayment from "./pages/EditRecurringPayment";
@@ -57,14 +72,17 @@ import FinancialCoparentingTips from "./pages/FinancialCoparentingTips";
 import SignUpInvited from "./pages/SignUpInvited";
 import PaymentHistory from "./pages/PaymentHistory";
 import Statement from "./pages/Statement";
-import CoparentBankAccount from "./pages/CoparentBankAccount";
 import LetsChatTool from "./pages/LetsChatTool";
 import SolanaProvider from "@/components/solana/SolanaProvider";
 import SolanaPaymentAudit from "./pages/SolanaPaymentAudit";
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
-import OAuthConsent from "./pages/OAuthConsent";
+import AdminMonitoring from "./pages/AdminMonitoring";
+import AdminSetup from "./pages/AdminSetup";
+import AdminAccessRequests from "./pages/AdminAccessRequests";
+import RequestAccess from "./pages/RequestAccess";
 import ResetPassword from "./pages/ResetPassword";
+import AuthConfirm from "./pages/AuthConfirm";
 import InAppShell from "@/components/layout/InAppShell";
 import NotFound from "./pages/NotFound";
 import QueryRedirect from "@/components/QueryRedirect";
@@ -76,6 +94,10 @@ import FinancesAfterSeparation from "./pages/resources/FinancesAfterSeparation";
 import IsMyChildMaintenanceFair from "./pages/resources/IsMyChildMaintenanceFair";
 import ParentalConflictAndChildren from "./pages/resources/ParentalConflictAndChildren";
 import TalkingToYourExAboutMoney from "./pages/resources/TalkingToYourExAboutMoney";
+import SafeguardingCheck from "./pages/SafeguardingCheck";
+import ReportConcern from "./pages/ReportConcern";
+import DslReview from "./pages/DslReview";
+import SafeguardingPreview from "./pages/SafeguardingPreview";
 
 const DashboardTabRedirect = () => {
   const { tab } = useParams();
@@ -104,17 +126,21 @@ const App = () => (
               <Route path="/splash" element={<Splash />} />
               <Route path="/signup" element={<SignUp />} />
               <Route path="/signup/invited" element={<SignUpInvited />} />
+              <Route path="/request-access" element={<RequestAccess />} />
               <Route path="/login" element={<Login />} />
               <Route path="/check-email" element={<CheckEmail />} />
               <Route path="/delete-account" element={<DeleteAccount />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/auth/confirm" element={<AuthConfirm />} />
               <Route path="/post-signup" element={<PostSignupOnboarding />} />
               <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
               {["maintenance", "expenses", "chat", "benefits", "documents"].map((t) => (
                 <Route key={t} path={`/${t}`} element={<QueryRedirect to={`/dashboard?tab=${t}`} />} />
               ))}
               <Route path="/dashboard/:tab" element={<DashboardTabRedirect />} />
+              {/* There is no calendar page. Reminders already go to chat or maintenance; this old path opens Home. */}
+              <Route path="/calendar" element={<QueryRedirect to="/dashboard" />} />
               <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
               <Route path="/cost-of-conflict" element={<ProtectedRoute><InAppShell><CostOfConflict /></InAppShell></ProtectedRoute>} />
               <Route path="/tax-and-benefits" element={<QueryRedirect to="/resources/child-maintenance-guide-app" />} />
@@ -124,7 +150,9 @@ const App = () => (
 
               <Route path="/edit-payment" element={<ProtectedRoute><EditRecurringPayment /></ProtectedRoute>} />
               <Route path="/payment-history" element={<ProtectedRoute><PaymentHistory /></ProtectedRoute>} />
-              <Route path="/coparent-bank-account" element={<ProtectedRoute><CoparentBankAccount /></ProtectedRoute>} />
+              <Route path="/manage-payments" element={<ProtectedRoute><ManagePayments /></ProtectedRoute>} />
+              {/* Old payout page, kept so saved links and the mobile apps still land somewhere useful. */}
+              <Route path="/coparent-bank-account" element={<Navigate to="/manage-payments" replace />} />
               <Route path="/statement/:type" element={<ProtectedRoute><Statement /></ProtectedRoute>} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<TermsOfService />} />
@@ -160,12 +188,19 @@ const App = () => (
               <Route path="/resources/lets-chat-tool" element={<ProtectedRoute><InAppShell><LetsChatTool /></InAppShell></ProtectedRoute>} />
               <Route path="/internal/solana-audit" element={<ProtectedRoute><SolanaPaymentAudit /></ProtectedRoute>} />
               <Route path="/internal/solana-audit/:arrangementId" element={<ProtectedRoute><SolanaPaymentAudit /></ProtectedRoute>} />
+              <Route path="/safeguarding/check" element={<ProtectedRoute><SafeguardingCheck /></ProtectedRoute>} />
+              <Route path="/safeguarding/report" element={<ProtectedRoute><ReportConcern /></ProtectedRoute>} />
+              <Route path="/dsl" element={<ProtectedRoute><DslReview /></ProtectedRoute>} />
+              {import.meta.env.DEV ? <Route path="/internal/safeguarding-preview" element={<SafeguardingPreview />} /> : null}
               <Route path="/admin/login" element={<AdminLogin />} />
-              <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/analytics" element={<AdminAnalytics />} />
+              <Route path="/admin/monitoring" element={<AdminMonitoring />} />
+              <Route path="/admin/setup" element={<AdminSetup />} />
+              <Route path="/admin/access-requests" element={<AdminAccessRequests />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            <SafeguardingRecording />
             <Ga4PageTracker />
           </BrowserRouter>
          </TooltipProvider>
