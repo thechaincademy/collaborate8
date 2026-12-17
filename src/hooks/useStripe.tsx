@@ -27,20 +27,30 @@ export interface SubscriptionInfo {
 
 export const PAYOUT_SETUP_FAILED = "Payout setup couldn't start. Please try again later.";
 
+export interface PayoutOnboarding {
+  accountId: string;
+  clientSecret?: string;
+  publishableKey?: string;
+  url?: string;
+  stripeLoginRequired?: boolean;
+}
+
 export const useStripeConnect = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
 
-  /** Start Stripe Connect onboarding for receiver. Stripe sends them back to Manage payments. */
-  const startOnboarding = async () => {
+  /** Start payout setup. New accounts return an in-app Stripe session. Finished Express accounts return a hosted link. */
+  const startOnboarding = async (): Promise<PayoutOnboarding | null> => {
     if (!user) return null;
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("stripe-connect", {
         body: { action: "create-account", returnTo: "manage-payments" },
       });
-      if (error || data?.error || !data?.url) throw new Error("payout_setup_failed");
-      return data as { url: string; accountId: string };
+      const embedded = typeof data?.clientSecret === "string" && typeof data?.publishableKey === "string";
+      const hosted = data?.stripeLoginRequired === true && typeof data?.url === "string";
+      if (error || data?.error || (!embedded && !hosted)) throw new Error("payout_setup_failed");
+      return data as PayoutOnboarding;
     } catch {
       // Stripe's own error text stays in the server log. Parents only see one plain line.
       console.warn("[startOnboarding] payout setup failed");

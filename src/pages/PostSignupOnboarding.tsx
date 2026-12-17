@@ -6,8 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Check, Calculator, PoundSterling, Loader2, CreditCard } from "lucide-react";
 import { useProfile } from "@/hooks/useProfile";
-import { useStripePayments, useStripeConnect } from "@/hooks/useStripe";
+import { useStripePayments } from "@/hooks/useStripe";
 import { afterMaintenanceCard, initialMaintenanceStep, maintenancePayerAction, maintenanceReceivingAnswer, type MaintenanceOnboardingStep } from "@/lib/maintenanceOnboarding";
+import ReceivingAccountForm from "@/components/payments/ReceivingAccountForm";
+import { stripeHeadsUp } from "@/lib/managePayments";
+import { useAuth } from "@/hooks/useAuth";
 import { useSafeguarding } from "@/hooks/useSafeguarding";
 import { SuitabilityCheck } from "@/components/safeguarding/SuitabilityCheck";
 
@@ -17,10 +20,10 @@ const PostSignupOnboarding = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { profile, loading: profileLoading, isViewing, isManaging } = useProfile();
+  const { user } = useAuth();
   const safety = useSafeguarding();
   const [safetyDone, setSafetyDone] = useState(false);
   const { setupCard, cards, fetchCards, loading: stripeLoading } = useStripePayments();
-  const { startOnboarding, loading: connectLoading } = useStripeConnect();
 
   const [step, setStep] = useState<OnboardingStep>("setup-card");
   const [receivingMaintenance, setReceivingMaintenance] = useState<boolean | null>(null);
@@ -66,11 +69,6 @@ const PostSignupOnboarding = () => {
 
   const handleAddCard = async () => {
     const result = await setupCard();
-    if (result?.url) window.location.href = result.url;
-  };
-
-  const handleStartConnect = async () => {
-    const result = await startOnboarding();
     if (result?.url) window.location.href = result.url;
   };
 
@@ -152,13 +150,12 @@ const PostSignupOnboarding = () => {
   const renderSetupConnect = () => (
     <motion.div key="setup-connect" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="flex flex-1 flex-col">
       <h1 className="mb-2 text-3xl font-bold text-foreground">Set up to receive payments</h1>
-      <p className="mb-8 text-muted-foreground">Add your bank details so maintenance is paid into your bank account. Stripe handles this securely and it takes about 5 minutes.</p>
+      <p className="mb-4 text-muted-foreground">Add the bank account maintenance should be paid into. Stripe handles this securely.</p>
+      <p className="mb-6 text-sm text-muted-foreground">{stripeHeadsUp(user?.email)}</p>
 
+      <ReceivingAccountForm label="Add bank account" onFinished={handleConnectNext} />
       <div className="flex-1" />
       <div className="space-y-3 pb-8">
-        <Button onClick={handleStartConnect} className="w-full gap-2" size="lg" disabled={connectLoading}>
-          {connectLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading...</> : "Continue to Stripe"}
-        </Button>
         <Button onClick={handleConnectNext} variant="ghost" className="w-full text-muted-foreground" size="lg">
           Do this later
         </Button>

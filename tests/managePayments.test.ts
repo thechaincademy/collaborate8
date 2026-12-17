@@ -11,6 +11,7 @@ import {
   payerReviewNote,
   perFrequency,
   receiverPayoutView,
+  EXPRESS_ACCOUNT_CHANGE_NOTE,
   stripeHeadsUp,
   stripeReturnState,
   validAmount,
@@ -29,6 +30,7 @@ describe("Manage payments copy and rules", () => {
       payerReviewNote("card", "a@b.co"),
       payerReviewNote("bank"),
       stripeHeadsUp("a@b.co"),
+      EXPRESS_ACCOUNT_CHANGE_NOTE,
       read("src/pages/ManagePayments.tsx"),
       read("src/components/dashboard/PayingParentSetup.tsx"),
     ].join("\n");
@@ -80,12 +82,15 @@ describe("Manage payments copy and rules", () => {
     expect(payerReviewNote("card", "a@b.co")).toContain("doesn't store");
   });
 
-  test("receiver is told before leaving that Stripe asks for an email and mobile number, and which email to use", () => {
+  test("receiver is told which identity fields remain and that Stripe login is not used", () => {
     const t = stripeHeadsUp("a@b.co");
-    expect(t).toContain("email and mobile number");
-    expect(t).toContain("Use a@b.co");
-    expect(t).toContain("doesn't see or keep your mobile number");
-    expect(stripeHeadsUp(null)).not.toContain("Use ");
+    expect(t).toContain("date of birth");
+    expect(t).toContain("bank account");
+    expect(t).toContain("a@b.co");
+    expect(t).toContain("not asked to log in to Stripe");
+    expect(t).toContain("doesn't see or store your bank details");
+    expect(stripeHeadsUp(null)).not.toContain("a@b.co");
+    expect(EXPRESS_ACCOUNT_CHANGE_NOTE).toContain("Express login");
   });
 
   test("what Stripe adds to the return address is understood", () => {
