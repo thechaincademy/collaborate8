@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import CoparentLinkSettings from "@/components/settings/CoparentLinkSettings";
+import { settingsBackPath } from "@/lib/screenBack";
 import { PREMIUM_FEATURE_LINE, useIsInApp } from "@/hooks/useIsInApp";
 import { canOpenNativePremium, openNativePremium } from "@/lib/inApp";
 import { openConversationToolPortal, useConversationToolAccess } from "@/components/dashboard/ConversationToolPromo";
@@ -91,7 +92,7 @@ const Settings = () => {
     <main className="mx-auto min-h-screen max-w-md bg-background pb-24 md:max-w-2xl">
       <div className="px-6 pt-4">
         <div className="mb-6 flex items-center gap-4">
-          <button onClick={() => navigate(-1)} className="flex h-10 w-10 items-center justify-center" aria-label="Back">
+          <button onClick={() => navigate(settingsBackPath)} className="flex h-10 w-10 items-center justify-center" aria-label="Back">
             <ArrowLeft className="h-5 w-5 text-foreground" />
           </button>
           <h1 className="text-xl font-semibold text-foreground">Settings</h1>

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { mainDashboardPath, managePaymentsBackPath, settingsBackPath } from "../src/lib/screenBack";
 import {
   BANK_UNAVAILABLE_TEXT,
   PAYMENT_CHOICES,
@@ -118,6 +119,29 @@ describe("Manage payments wiring", () => {
     expect(setup).toContain('returnTo: "manage-payments"');
     expect(setup).not.toContain("setupCard");
     expect(setup).not.toContain("Connect your account");
+  });
+
+  test("Back on Settings and Manage payments opens the main dashboard, so the two screens cannot loop", () => {
+    expect(mainDashboardPath).toBe("/dashboard");
+    expect(settingsBackPath).toBe(mainDashboardPath);
+    expect(managePaymentsBackPath).toBe(mainDashboardPath);
+    expect(managePaymentsBackPath).not.toBe("/settings");
+    expect(settingsBackPath).not.toBe("/manage-payments");
+
+    const settings = read("src/pages/Settings.tsx");
+    const manage = read("src/pages/ManagePayments.tsx");
+    expect(settings).toContain("navigate(settingsBackPath)");
+    expect(settings).not.toContain("navigate(-1)");
+    expect(manage).toContain("navigate(managePaymentsBackPath)");
+    expect(manage).not.toContain('navigate("/settings")');
+    expect(manage).not.toContain("Back to Settings");
+    expect(manage).toContain("Back to dashboard");
+
+    const back = (path: string) => (path === "/settings" || path === "/manage-payments" ? mainDashboardPath : path);
+    expect(back("/settings")).toBe("/dashboard");
+    expect(back("/manage-payments")).toBe("/dashboard");
+    expect(back(back("/manage-payments"))).toBe("/dashboard");
+    expect(back(back("/settings"))).not.toBe("/manage-payments");
   });
 
   test("receiver onboarding asks to return to Manage payments and the page never shows or stores bank numbers", () => {
