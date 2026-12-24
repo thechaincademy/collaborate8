@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { maintenanceRoleGate, maintenanceRoleSettled, resolveConnectStatus, showPayingParentSetup, showPayerArrangementActions, showReceiverPayoutSetup, type MaintenanceRoleGate } from "@/lib/maintenanceOnboarding";
 import { motion } from "framer-motion";
 import { getUpcomingDueDate } from "@/lib/nextDueDate";
 import { Check, Clock, Info, CreditCard, AlertTriangle, RefreshCw, ArrowUpRight, ArrowDownLeft, ArrowRight, ArrowLeft } from "lucide-react";
@@ -7,30 +8,39 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigate } from "react-router-dom";
 import DashboardHeader from "./DashboardHeader";
 import PayingParentSetup from "./PayingParentSetup";
+import ReceivingAccountForm from "@/components/payments/ReceivingAccountForm";
 import { useRecurringPayments } from "@/hooks/useRecurringPayments";
 import { useProfile } from "@/hooks/useProfile";
+import { useAuth } from "@/hooks/useAuth";
+import { RECEIVER_COPY, payerBlockMessage, receiverPayoutView, stripeHeadsUp, type CoparentReady } from "@/lib/managePayments";
 import { usePayments } from "@/hooks/usePayments";
 import { useStripePayments, useStripeConnect } from "@/hooks/useStripe";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import DeletedUserLabel from "@/components/DeletedUserLabel";
 import { isDeletedProfile } from "@/lib/profileDisplay";
+import { useSafeguarding } from "@/hooks/useSafeguarding";
+import { SafetyToolsBanner } from "@/components/safeguarding/SafetyToolsBanner";
+import { CmsGuidance } from "@/components/safeguarding/CmsGuidance";
+import { downloadRecord } from "@/lib/safeguarding/downloadRecord";
 
 const MaintenanceTab = () => {
   const navigate = useNavigate();
+  const safety = useSafeguarding();
   const { getActivePayment, loading, refetch } = useRecurringPayments();
   const { isViewing, isManaging, profile, loading: profileLoading, updateProfile } = useProfile();
   const { payments: paymentHistory, fetchPayments } = usePayments();
-  const { cards, cardsLoading, fetchCards, setupCard, loading: stripeLoading } = useStripePayments();
-  const { checkAccountStatus, startOnboarding } = useStripeConnect();
+  const { cards, cardsLoading, fetchCards } = useStripePayments();
+  const { user } = useAuth();
+  const { checkAccountStatus, checkCoparentReady } = useStripeConnect();
+  const [coparentReady, setCoparentReady] = useState<CoparentReady>(null);
   const [connectStatus, setConnectStatus] = useState<string>("loading");
   const [coparentArrangement, setCoparentArrangement] = useState<any>(null);
   const [coparentArrangementLoading, setCoparentArrangementLoading] = useState(true);
-  const [roleConfirmed, setRoleConfirmed] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    return false; // set below in effect once we know user id
-  });
+  const [localRoleConfirmed, setLocalRoleConfirmed] = useState<boolean>(false);
   const [roleSaving, setRoleSaving] = useState(false);
+  // "Go back" must reopen the picker even when account data says the role is known.
+  const [goBackRequested, setGoBackRequested] = useState(false);
 
   useEffect(() => {
     const refresh = () => { void refetch(); };
@@ -40,7 +50,7 @@ const MaintenanceTab = () => {
 
   useEffect(() => {
     if (!profile?.id) return;
-    setRoleConfirmed(localStorage.getItem(`role_confirmed_${profile.id}`) === "true");
+    setLocalRoleConfirmed(localStorage.getItem(`role_confirmed_${profile.id}`) === "true");
   }, [profile?.id]);
 
   const handleChooseRole = async (chosen: "managing" | "viewing") => {
@@ -48,24 +58,40 @@ const MaintenanceTab = () => {
     setRoleSaving(true);
     await updateProfile({ role: chosen });
     localStorage.setItem(`role_confirmed_${profile.id}`, "true");
-    setRoleConfirmed(true);
+    setLocalRoleConfirmed(true);
+    setGoBackRequested(false);
     setRoleSaving(false);
   };
 
   const handleGoBack = () => {
     if (!profile?.id) return;
     localStorage.removeItem(`role_confirmed_${profile.id}`);
-    setRoleConfirmed(false);
+    setLocalRoleConfirmed(false);
+    setGoBackRequested(true);
   };
 
   useEffect(() => {
     fetchPayments();
     fetchCards();
 
-    // Everyone needs to check their Connect status now (bilateral)
-    checkAccountStatus().then((s) => {
-      setConnectStatus(s?.status ?? "not_created");
+    // Live Stripe may fail after a test-to-live key switch (sandbox ids are
+    // unknown to live). Fall back to the stored connected_accounts row.
+    const storedStatus = profile?.id
+      ? supabase
+          .from("connected_accounts")
+          .select("onboarding_status, payouts_enabled, charges_enabled")
+          .eq("user_id", profile.id)
+          .eq("provider", "stripe")
+          .maybeSingle()
+          .then(({ data }) => data, () => null)
+      : Promise.resolve(null);
+    Promise.all([checkAccountStatus(), storedStatus]).then(([live, stored]) => {
+      setConnectStatus(resolveConnectStatus(live, stored));
+    }, () => {
+      setConnectStatus("not_created");
     });
+
+    if (profile?.coparent_id && profile.role === "managing") void checkCoparentReady().then(setCoparentReady);
 
     if (!profile?.coparent_id) {
       setCoparentArrangement(null);
@@ -101,16 +127,6 @@ const MaintenanceTab = () => {
   const subscriptionStatus = isStripe ? "active" : displayArrangement?.is_active ? "active" : "inactive";
   const isContentLoading = loading || profileLoading || cardsLoading || coparentArrangementLoading || connectStatus === "loading";
 
-  const handleSetupCard = async () => {
-    const result = await setupCard(true);
-    if (result?.url) window.location.href = result.url;
-  };
-
-  const handleConnectOnboarding = async () => {
-    const result = await startOnboarding();
-    if (result?.url) window.location.href = result.url;
-  };
-
   const statusLabel = {
     active: { text: "Active", className: "text-emerald-500" },
     past_due: { text: "Past Due", className: "text-amber-500" },
@@ -144,10 +160,50 @@ const MaintenanceTab = () => {
   );
 
   // Role selection gate - shown once, before the arrangement UI is unlocked.
+  const roleGate: MaintenanceRoleGate = goBackRequested && !localRoleConfirmed
+    ? "picker"
+    : maintenanceRoleGate({
+        localConfirmed: localRoleConfirmed,
+        role: profile?.role,
+        hasOwnArrangement: !!activePayment,
+        hasCoparentArrangement: !!coparentArrangement,
+        cardCount: cards.length,
+        connectStatus,
+        evidenceLoading: loading || cardsLoading || coparentArrangementLoading || connectStatus === "loading",
+      });
+  const roleConfirmed = roleGate === "confirmed";
+  const roleSettled = maintenanceRoleSettled({
+    role: profile?.role,
+    hasOwnArrangement: !!activePayment,
+    hasCoparentArrangement: !!coparentArrangement,
+    cardCount: cards.length,
+    connectStatus,
+  });
+  const hasActiveArrangement = !!displayArrangement;
+  const showSwitchRoleLink = isManaging && !roleSettled && connectStatus !== "loading" && !loading && !cardsLoading;
+
+  // Remember account-based confirmation in this browser too.
+  useEffect(() => {
+    if (profile?.id && roleConfirmed && !localRoleConfirmed && !goBackRequested) {
+      localStorage.setItem(`role_confirmed_${profile.id}`, "true");
+    }
+  }, [profile?.id, roleConfirmed, localRoleConfirmed, goBackRequested]);
+
+  if (!profileLoading && profile && roleGate === "loading") {
+    return (
+      <div className="px-6 pt-12 pb-24">
+        <DashboardHeader title="Child Maintenance" />
+        {renderStatusSkeleton()}
+        {renderActionsSkeleton()}
+      </div>
+    );
+  }
+
   if (!profileLoading && profile && !roleConfirmed) {
     return (
       <div className="px-6 pt-12 pb-24">
         <DashboardHeader title="Child Maintenance" />
+        <SafetyToolsBanner safety={safety} />
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -197,8 +253,9 @@ const MaintenanceTab = () => {
   }
 
   return (
-    <div className="px-6 pt-12 pb-24">
+    <div data-testid="maintenance-tab" className="px-6 pt-12 pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <DashboardHeader title="Child Maintenance" />
+      <SafetyToolsBanner safety={safety} />
 
       {!profileLoading && (isManaging || isViewing) && (
         <div className="-mt-6 mb-6">
@@ -267,14 +324,13 @@ const MaintenanceTab = () => {
           transition={{ delay: 0.2 }}
           className="mb-6 space-y-3"
         >
-          {isManaging && profile && (
+          {showPayingParentSetup(!!isManaging, hasActiveArrangement) && profile && (
             <PayingParentSetup
-              connected={cards.length > 0}
               userId={profile.id}
               receiverId={profile.coparent_id}
               arrangement={activePayment}
-              onConnect={handleSetupCard}
-              connecting={stripeLoading}
+              email={user?.email ?? null}
+              blockedMessage={payerBlockMessage(!!profile.coparent_id, coparentReady)}
             />
           )}
 
@@ -286,21 +342,21 @@ const MaintenanceTab = () => {
             </div>
           )}
 
-          {/* VIEWING (receiver): explanation + payout account */}
-          {isViewing && (
+          {/* VIEWING (receiver): add the bank account, only while setup is still actionable. */}
+          {showReceiverPayoutSetup(!!isViewing, connectStatus) && (
             <div className="rounded-2xl border border-border bg-card p-4">
               <div className="mb-3 flex items-start gap-3">
                 <Info className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">
-                  Only the paying parent can set this up. When it's been completed, you'll receive a notification. In the meantime, please confirm the account you'd like to receive the funds into.
-                </p>
+                <div className="text-sm text-muted-foreground">
+                  <p className="font-medium text-foreground">{RECEIVER_COPY[receiverPayoutView(connectStatus)].title}</p>
+                  <p className="mt-1">{RECEIVER_COPY[receiverPayoutView(connectStatus)].body}</p>
+                  <p className="mt-2 text-xs">{stripeHeadsUp(user?.email)}</p>
+                </div>
               </div>
-              {(connectStatus === "not_created" || connectStatus === "pending") && (
-                <Button onClick={handleConnectOnboarding} className="w-full gap-2" size="lg">
-                  <CreditCard className="h-5 w-5" />
-                  Confirm receiving account
-                </Button>
-              )}
+              <ReceivingAccountForm
+                label={RECEIVER_COPY[receiverPayoutView(connectStatus)].button ?? "Add bank account"}
+                onFinished={() => { void checkAccountStatus().then((s) => setConnectStatus(s?.status ?? "not_created")); }}
+              />
             </div>
           )}
 
@@ -324,23 +380,27 @@ const MaintenanceTab = () => {
           )}
 
           {/* Arrangement actions for managing parent (payer) */}
-          {isManaging && cards.length > 0 && (
-            <>
-              {displayArrangement && (
-                <div className="grid grid-cols-2 gap-3">
-                  <Button className="h-auto flex-col gap-2 py-4" variant="outline" onClick={() => navigate("/payment-history")}>
-                    <span className="font-medium">Payment History</span>
-                  </Button>
-                  <Button
-                    className="h-auto flex-col gap-2 py-4"
-                    variant="outline"
-                    onClick={() => navigate("/edit-payment")}
-                  >
-                    <span className="font-medium">Manage Arrangement</span>
-                  </Button>
-                </div>
-              )}
-            </>
+          {safety.paused ? (
+            <CmsGuidance onDownload={() => void downloadRecord()} />
+          ) : showPayerArrangementActions(!!isManaging, hasActiveArrangement) ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Button className="h-auto min-h-11 flex-col gap-2 py-4" variant="outline" onClick={() => navigate("/payment-history")}>
+                <span className="font-medium">Payment History</span>
+              </Button>
+              <Button
+                className="h-auto min-h-11 flex-col gap-2 py-4"
+                variant="outline"
+                onClick={() => navigate("/manage-payments")}
+              >
+                <span className="font-medium">Manage payments</span>
+              </Button>
+            </div>
+          ) : null}
+
+          {isViewing && !safety.paused && (
+            <Button className="min-h-11 w-full" variant="outline" onClick={() => navigate("/manage-payments")}>
+              Manage payments
+            </Button>
           )}
 
         </motion.div>
@@ -424,8 +484,8 @@ const MaintenanceTab = () => {
         </div>
       </motion.div>
 
-      {/* Go back option for parents who chose the wrong role */}
-      {isManaging && (
+      {/* Go back option only while the paying role is not yet settled. */}
+      {showSwitchRoleLink && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

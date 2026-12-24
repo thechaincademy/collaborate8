@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { format, subMonths } from "date-fns";
 import DashboardHeader from "./DashboardHeader";
+import { useSafeguarding } from "@/hooks/useSafeguarding";
+import { SafetyToolsBanner } from "@/components/safeguarding/SafetyToolsBanner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +41,7 @@ import { useExpenses } from "@/hooks/useExpenses";
 import { DashboardTab } from "@/pages/Dashboard";
 import familyImage from "@/assets/home-family-wide.jpg";
 import { getUpcomingDueDate } from "@/lib/nextDueDate";
+import { sumCompletedPayments, sumPendingPayments } from "@/lib/paymentTotals";
 import CoparentStatus from "./CoparentStatus";
 import ResendInviteLink, { INVITE_EVENT } from "./ResendInviteLink";
 import NeedsResponse from "./NeedsResponse";
@@ -63,6 +66,7 @@ const quickLinks: Array<{
 ];
 
 const HomeTab = ({ onNavigate }: HomeTabProps) => {
+  const safety = useSafeguarding();
   const inApp = useIsInApp();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -107,10 +111,11 @@ const HomeTab = ({ onNavigate }: HomeTabProps) => {
 
   const oneMonthAgo = useMemo(() => subMonths(new Date(), 1), []);
   const monthlyPaymentsTotal = useMemo(
-    () =>
-      payments
-        .filter((p) => new Date(p.created_at) >= oneMonthAgo)
-        .reduce((sum, p) => sum + Number(p.amount), 0),
+    () => sumCompletedPayments(payments, oneMonthAgo),
+    [payments, oneMonthAgo]
+  );
+  const monthlyPaymentsPending = useMemo(
+    () => sumPendingPayments(payments, oneMonthAgo),
     [payments, oneMonthAgo]
   );
   const monthlyExpensesTotal = useMemo(
@@ -171,6 +176,7 @@ const HomeTab = ({ onNavigate }: HomeTabProps) => {
   return (
     <div className="px-6 pt-12">
       <DashboardHeader title="Home" />
+      <SafetyToolsBanner safety={safety} />
 
       <HomeTutorial
         userId={user?.id}
@@ -234,7 +240,12 @@ const HomeTab = ({ onNavigate }: HomeTabProps) => {
           {historyLoading ? (
             <Skeleton className="mt-2 h-6 w-20" />
           ) : (
-            <p className="mt-1 text-xl font-bold text-foreground">£{monthlyPaymentsTotal.toFixed(2)}</p>
+            <>
+              <p className="mt-1 text-xl font-bold text-foreground">£{monthlyPaymentsTotal.toFixed(2)}</p>
+              {monthlyPaymentsPending > 0 && (
+                <p className="mt-0.5 text-xs text-muted-foreground">£{monthlyPaymentsPending.toFixed(2)} pending</p>
+              )}
+            </>
           )}
         </button>
         <button
@@ -318,7 +329,7 @@ const HomeTab = ({ onNavigate }: HomeTabProps) => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
-        className="pb-24"
+        className="pb-8"
       >
         <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           Where to next

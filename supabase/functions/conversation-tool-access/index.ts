@@ -3,12 +3,13 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { corsHeaders } from "../_shared/cors.ts";
 import { getUserFromRequest, createSupabaseAdmin } from "../_shared/supabase.ts";
 import {
-  CONVERSATION_TOOL_SUBSCRIPTION_PRICE_ID,
+  premiumPriceId,
   isActive,
   promoExpiry,
   subscriptionFields,
 } from "../_shared/conversation-tool-access-rule.ts";
 import { activeStoreSubscription, storeAccessShape } from "../_shared/store-subscription-rule.ts";
+import { cfg } from "../_shared/config.ts";
 
 // Promotional codes that grant free access (12 months, no renewal)
 const PROMO_CODES = new Set(["4321"]);
@@ -23,7 +24,7 @@ const json = (body: unknown, status = 200) =>
   });
 
 const getStripe = () => {
-  const key = Deno.env.get("STRIPE_SECRET_KEY");
+  const key = cfg("STRIPE_SECRET_KEY");
   if (!key) throw new Error("STRIPE_SECRET_KEY not configured");
   return new Stripe(key, { apiVersion: "2025-08-27.basil" });
 };
@@ -106,7 +107,7 @@ serve(async (req) => {
         mode: "subscription",
         customer: customerId,
         customer_email: customerId ? undefined : user.email!,
-        line_items: [{ price: CONVERSATION_TOOL_SUBSCRIPTION_PRICE_ID, quantity: 1 }],
+        line_items: [{ price: premiumPriceId(), quantity: 1 }],
         metadata,
         subscription_data: { metadata },
         success_url: `${origin}/dashboard?tab=chat&conversation-tool=success&session_id={CHECKOUT_SESSION_ID}`,

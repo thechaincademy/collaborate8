@@ -2,6 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Auth email links (/auth/confirm): move the one-time token out of the address bar before any tracker
+         loads. The page reads it back from sessionStorage and only uses it when the parent presses the button. -->
+    <script>
+      (function () {
+        try {
+          var p = window.location.pathname.replace(/\/+$/, '');
+          if (p !== '/auth/confirm') return;
+          var q = new URLSearchParams(window.location.search);
+          if (!q.get('token_hash')) return;
+          sessionStorage.setItem('c8_auth_confirm', JSON.stringify({
+            token_hash: q.get('token_hash'), type: q.get('type'), next: q.get('next'), at: Date.now()
+          }));
+          history.replaceState(history.state, '', '/auth/confirm');
+        } catch (e) { /* storage unavailable: the page reads the address bar instead */ }
+      })();
+    </script>
     <!-- Internal traffic switch: runs before any tracker. ?c8_internal=1 marks this device, ?c8_internal=0 clears it. -->
     <script>
       (function () {
@@ -17,7 +33,7 @@
         } catch (e) { /* storage unavailable */ }
         window.c8IsInternal = function () {
           var p = window.location.pathname;
-          if (p === '/admin' || p.indexOf('/admin/') === 0) return true;
+          if (p === '/admin' || p.indexOf('/admin/') === 0 || p === '/dsl' || p.indexOf('/dsl/') === 0) return true;
           try { return localStorage.getItem('c8_internal') === '1'; } catch (e) { return false; }
         };
       })();
@@ -87,7 +103,13 @@
           ad_user_data: state, ad_personalization: state
         });
       };
+      // Google Analytics and Ads tags only load on the live site, so test sites never mix into live data.
+      window.c8IsLiveHost = function () {
+        var h = window.location.hostname;
+        return h === 'collaborate8.com' || h === 'www.collaborate8.com';
+      };
       window.c8LoadGtag = function () {
+        if (!window.c8IsLiveHost()) return;
         if (window.c8GtagLoaded || (window.c8IsInternal && window.c8IsInternal())) return;
         window.c8GtagLoaded = true;
         var s = document.createElement('script');

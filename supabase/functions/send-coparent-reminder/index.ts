@@ -1,5 +1,9 @@
+import { initEdgeSentry } from '../_shared/sentry.ts';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+
+initEdgeSentry();
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { sendResendEmail, sanitizeEmailError } from "../_shared/resend.ts";
 
 type ReminderType = 'setup_bank_account' | 'send_payment';
 
@@ -7,12 +11,12 @@ const TEMPLATES: Record<ReminderType, { subject: string; body: (name: string) =>
   setup_bank_account: {
     subject: 'Your co-parent is ready to send payments on Collabor8',
     body: (name) =>
-      `Hi${name ? ' ' + name : ''},\n\nYour co-parent has set up their payment method on Collabor8 and is ready to send you money. To start receiving payments, please connect your bank account.\n\nLog in to Collabor8 to finish setup: https://collaborate8.lovable.app\n\n— Collabor8`,
+      `Hi${name ? ' ' + name : ''},\n\nYour co-parent has set up their payment method on Collabor8 and is ready to send you money. To start receiving payments, please finish Stripe setup in the Collabor8 app.\n\nLog in to Collabor8 to finish setup: https://collaborate8.com/dashboard?tab=maintenance\n\nCollabor8`,
   },
   send_payment: {
-    subject: 'Your co-parent has connected their bank account on Collabor8',
+    subject: 'Your co-parent is ready to receive payments on Collabor8',
     body: (name) =>
-      `Hi${name ? ' ' + name : ''},\n\nYour co-parent has connected their bank account on Collabor8 and is ready to receive payments. You can now set up a recurring payment or send a one-off transfer.\n\nLog in to Collabor8: https://collaborate8.lovable.app\n\n— Collabor8`,
+      `Hi${name ? ' ' + name : ''},\n\nYour co-parent is ready to receive payments on Collabor8. You can now set up a recurring payment or send a one-off payment through Stripe in the app.\n\nLog in to Collabor8: https://collaborate8.com/dashboard?tab=maintenance\n\nCollabor8`,
   },
 };
 
@@ -81,32 +85,23 @@ Deno.serve(async (req) => {
     const subject = template.subject;
     const text = template.body(recipientProfile?.first_name ?? '');
 
-    // Attempt email delivery via Resend connector if available
-    const lovableKey = Deno.env.get('LOVABLE_API_KEY');
-    const resendKey = Deno.env.get('RESEND_API_KEY');
+    // Attempt email delivery via Resend
     let emailSent = false;
     let emailError: string | null = null;
 
-    if (recipientEmail && lovableKey && resendKey) {
-      const res = await fetch('https://connector-gateway.lovable.dev/resend/emails', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${lovableKey}`,
-          'X-Connection-Api-Key': resendKey,
-        },
-        body: JSON.stringify({
-          from: 'Collabor8 <onboarding@resend.dev>',
-          to: [recipientEmail],
+    if (recipientEmail) {
+      try {
+        const result = await sendResendEmail({
+          to: recipientEmail,
           subject,
           text,
-        }),
-      });
-      if (res.ok) {
-        emailSent = true;
-      } else {
-        emailError = await res.text();
-        console.error('Resend error', res.status, emailError);
+          idempotencyKey: `coparent-reminder/${type}/${recipientId}`,
+        });
+        emailSent = result.sent;
+        if (!result.sent) emailError = (result as { reason?: string }).reason ?? "not_sent";
+      } catch (err) {
+        emailError = sanitizeEmailError((err as Error).message);
+        console.error('Resend error', emailError);
       }
     } else {
       emailError = 'Email sender not configured';
