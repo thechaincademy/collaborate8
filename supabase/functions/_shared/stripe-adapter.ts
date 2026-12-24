@@ -265,9 +265,10 @@ export class StripePayoutProvider implements PayoutProvider {
       throw new Error("STRIPE_PUBLISHABLE_KEY not configured");
     }
     const stripe = getStripe();
-    const session = await tryStripe("STRIPE-ADAPTER", "accountSessions.create", () =>
+    const session = await tryStripe<Stripe.AccountSession>("STRIPE-ADAPTER", "accountSessions.create", () =>
       stripe.accountSessions.create(embeddedOnboardingSessionParams(accountId) as Stripe.AccountSessionCreateParams),
     );
+    if (!session.client_secret) throw new Error("Stripe did not return an onboarding session");
     return embeddedOnboardingReply(accountId, session.client_secret, publishableKey);
   }
 
